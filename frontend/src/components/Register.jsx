@@ -23,7 +23,6 @@ export default function Register({ navigation }) {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
-    // Stări pentru fluxul de verificare email
     const [verificationCode, setVerificationCode] = useState('');
     const [isCodeSent, setIsCodeSent] = useState(false);
     const [isEmailVerified, setIsEmailVerified] = useState(false);
@@ -200,7 +199,11 @@ export default function Register({ navigation }) {
 
             const data = await response.json();
             if (response.ok) {
-                navigation.replace('Dashboard', { userName: data.name || 'Utilizator' });
+                navigation.replace('Dashboard', {
+                    userName: data.name || 'Utilizator',
+                    userId: data.user_id,
+                    accessToken: data.access_token,
+                });
             } else {
                 alert(data.detail || 'Eroare la server.');
             }
@@ -294,7 +297,6 @@ export default function Register({ navigation }) {
                                 </View>
                             </View>
 
-                            {/* Secțiunea Email cu text explicativ */}
                             <View style={styles.inputGroup}>
                                 <Text style={styles.label}>Email</Text>
                                 <View style={styles.rowEmail}>
@@ -326,7 +328,6 @@ export default function Register({ navigation }) {
                                     )}
                                 </View>
 
-                                {/* Text informativ / ghidaj pentru utilizator */}
                                 {!isCodeSent && !isEmailVerified && (
                                     <Text style={styles.helperText}>Introdu adresa de email și apasă „Trimite cod” pentru verificare.</Text>
                                 )}
@@ -340,7 +341,6 @@ export default function Register({ navigation }) {
                                 {emailError ? <Text style={styles.errorText}>{emailError}</Text> : null}
                             </View>
 
-                            {/* Câmpul pentru codul de verificare */}
                             {isCodeSent && !isEmailVerified && (
                                 <View style={styles.inputGroup}>
                                     <Text style={styles.label}>Introdu codul de 6 cifre</Text>

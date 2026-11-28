@@ -16,6 +16,7 @@ from routes.register_routes import router as register_router
 from routes.google_auth_routes import router as google_auth_router
 from routes.calendar_routes import router as calendar_router
 from routes.chat_routes import router as chat_router
+from routes import memory_routes
 
 scheduler = BackgroundScheduler()
 
@@ -47,6 +48,7 @@ app.include_router(register_router)
 app.include_router(google_auth_router)
 app.include_router(calendar_router)
 app.include_router(chat_router)
+app.include_router(memory_routes.router)
 
 @app.get("/")
 def root():

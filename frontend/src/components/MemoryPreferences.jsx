@@ -1,81 +1,161 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, Switch } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, Switch, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { api } from '../services/api'; // Ajustează calea către api.js dacă este diferită
 
-const INITIAL_MEMORIES = [
-    {
-        id: 'm1',
-        memory_type: 'long_term',
-        KEY: 'working_hours',
-        value: 'Interval preferat de lucru profund: 09:00 - 13:00 (Luni - Vineri)',
-        updated_at: '18-11-2026',
-    },
-    {
-        id: 'm2',
-        memory_type: 'long_term',
-        KEY: 'meeting_buffer',
-        value: 'Păstrează minim 15 minute pauză între ședințe consecutive',
-        updated_at: '17-11-2026',
-    },
-    {
-        id: 'm3',
-        memory_type: 'long_term',
-        KEY: 'thesis_focus',
-        value: 'Proiect prioritar curent: Multi-Agent Personal Productivity Assistant',
-        updated_at: '15-11-2026',
-    },
-    {
-        id: 'm4',
-        memory_type: 'short_term',
-        KEY: 'active_session_context',
-        value: 'Utilizatorul pregătește demo-ul pentru evaluarea sistemului multi-agent.',
-        updated_at: 'Sesiunea curentă',
-    },
-    {
-        id: 'm5',
-        memory_type: 'short_term',
-        KEY: 'last_uploaded_doc',
-        value: 'Plan_Licenta.docx (analizat în workflow-ul activ)',
-        updated_at: 'Sesiunea curentă',
-    },
-];
+const SYSTEM_SETTING_KEYS = {
+    USE_MEMORY: 'use_memory_in_planner',
+    REQUIRE_APPROVAL: 'require_write_approval',
+};
 
-export default function MemoryPreferences() {
-    const [memories, setMemories] = useState(INITIAL_MEMORIES);
+const formatDate = (isoString) => {
+    if (!isoString) return 'Necunoscut';
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return isoString;
+    return date.toLocaleString('ro-RO', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+};
+
+export default function MemoryPreferences({ accessToken = null }) {
+    const [memories, setMemories] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState(null);
+
     const [useMemoryInPlanner, setUseMemoryInPlanner] = useState(true);
     const [requireWriteApproval, setRequireWriteApproval] = useState(true);
+
     const [newType, setNewType] = useState('long_term');
     const [newKey, setNewKey] = useState('');
     const [newValue, setNewValue] = useState('');
 
+    const fetchMemories = useCallback(async () => {
+        if (!accessToken) {
+            setLoading(false);
+            setError('Lipsește token-ul de autentificare. Te rugăm să te autentifici.');
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setError(null);
+            const data = await api.getMemories(accessToken);
+            const list = Array.isArray(data) ? data : [];
+            setMemories(list);
+
+            const plannerSetting = list.find(
+                m => m.memory_type === 'long_term' && m.KEY === SYSTEM_SETTING_KEYS.USE_MEMORY
+            );
+            if (plannerSetting) {
+                setUseMemoryInPlanner(plannerSetting.value === 'true');
+            }
+
+            const approvalSetting = list.find(
+                m => m.memory_type === 'long_term' && m.KEY === SYSTEM_SETTING_KEYS.REQUIRE_APPROVAL
+            );
+            if (approvalSetting) {
+                setRequireWriteApproval(approvalSetting.value === 'true');
+            }
+        } catch (err) {
+            setError(err.message || 'Eroare la încărcarea memoriilor.');
+        } finally {
+            setLoading(false);
+        }
+    }, [accessToken]);
+
+    useEffect(() => {
+        fetchMemories();
+    }, [fetchMemories]);
+
     const longTermMemories = memories.filter(m => m.memory_type === 'long_term');
     const shortTermMemories = memories.filter(m => m.memory_type === 'short_term');
 
-    const handleAddMemory = () => {
-        if (!newKey.trim() || !newValue.trim()) return;
-        const created = {
-            id: `mem-${Date.now()}`,
-            memory_type: newType,
-            KEY: newKey.trim().toLowerCase().replace(/\s+/g, '_'),
-            value: newValue.trim(),
-            updated_at: newType === 'short_term' ? 'Sesiunea curentă' : 'Chiar acum',
-        };
-        setMemories(prev => [created, ...prev]);
-        setNewKey('');
-        setNewValue('');
+    const handleToggleSystemPreference = async (key, nextValue, setter) => {
+        const previousValue = !nextValue;
+        setter(nextValue);
+
+        if (!accessToken) {
+            return;
+        }
+
+        try {
+            const saved = await api.saveMemory(accessToken, {
+                memory_type: newType,
+                KEY: key,
+                value: String(nextValue),
+            });
+            setMemories(prev => {
+                const exists = prev.some(m => m.id === saved.id);
+                return exists
+                    ? prev.map(m => (m.id === saved.id ? saved : m))
+                    : [saved, ...prev];
+            });
+        } catch (err) {
+            setter(previousValue);
+            setError(err.message || 'Nu s-a putut actualiza preferința.');
+        }
     };
 
-    const handleDeleteMemory = (id) => {
+    const handleAddMemory = async () => {
+        if (!newKey.trim() || !newValue.trim() || saving || !accessToken) return;
+
+        try {
+            setSaving(true);
+            setError(null);
+            const saved = await api.saveMemory(accessToken, {
+                memory_type: newType,
+                KEY: newKey.trim().toLowerCase().replace(/\s+/g, '_'),
+                value: newValue.trim(),
+            });
+
+            setMemories(prev => {
+                const exists = prev.some(m => m.id === saved.id);
+                return exists
+                    ? prev.map(m => (m.id === saved.id ? saved : m))
+                    : [saved, ...prev];
+            });
+            setNewKey('');
+            setNewValue('');
+        } catch (err) {
+            setError(err.message || 'Eroare la salvarea în memorie.');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDeleteMemory = async (id) => {
+        if (!accessToken) return;
+        const previous = memories;
         setMemories(prev => prev.filter(m => m.id !== id));
+
+        try {
+            await api.deleteMemory(accessToken, id);
+        } catch (err) {
+            setMemories(previous);
+            setError(err.message || 'Nu s-a putut șterge intrarea.');
+        }
     };
 
-    const handleClearShortTerm = () => {
+    const handleClearShortTerm = async () => {
+        if (!accessToken) return;
+        const previous = memories;
         setMemories(prev => prev.filter(m => m.memory_type !== 'short_term'));
+
+        try {
+            await api.clearShortTermMemories(accessToken);
+        } catch (err) {
+            setMemories(previous);
+            setError(err.message || 'Nu s-a putut reseta memoria pe termen scurt.');
+        }
     };
 
     return (
         <View style={styles.container}>
-            {/* Top Bar */}
             <View style={styles.topBar}>
                 <View>
                     <Text style={styles.pageTitle}>Memorie & Preferințe Utilizator</Text>
@@ -88,11 +168,15 @@ export default function MemoryPreferences() {
                     <View style={styles.switchCard}>
                         <View>
                             <Text style={styles.switchTitle}>Reutilizare Context în Planner</Text>
-                            <Text style={styles.switchSub}>{useMemoryInPlanner ? 'Activ (cu memorie)' : 'Dezactivat (baseline fără memorie)'}</Text>
+                            <Text style={styles.switchSub}>
+                                {useMemoryInPlanner ? 'Activ (cu memorie)' : 'Dezactivat (baseline fără memorie)'}
+                            </Text>
                         </View>
                         <Switch
                             value={useMemoryInPlanner}
-                            onValueChange={setUseMemoryInPlanner}
+                            onValueChange={(val) =>
+                                handleToggleSystemPreference(SYSTEM_SETTING_KEYS.USE_MEMORY, val, setUseMemoryInPlanner)
+                            }
                             trackColor={{ false: '#1e293b', true: '#4f46e5' }}
                             thumbColor="#f8fafc"
                         />
@@ -105,7 +189,9 @@ export default function MemoryPreferences() {
                         </View>
                         <Switch
                             value={requireWriteApproval}
-                            onValueChange={setRequireWriteApproval}
+                            onValueChange={(val) =>
+                                handleToggleSystemPreference(SYSTEM_SETTING_KEYS.REQUIRE_APPROVAL, val, setRequireWriteApproval)
+                            }
                             trackColor={{ false: '#1e293b', true: '#10b981' }}
                             thumbColor="#f8fafc"
                         />
@@ -113,7 +199,16 @@ export default function MemoryPreferences() {
                 </View>
             </View>
 
-            {/* Add Memory Form */}
+            {error && (
+                <View style={styles.errorBanner}>
+                    <Ionicons name="alert-circle-outline" size={16} color="#f87171" />
+                    <Text style={styles.errorText}>{error}</Text>
+                    <TouchableOpacity onPress={fetchMemories}>
+                        <Text style={styles.retryText}>Reîncearcă</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+
             <View style={styles.addCard}>
                 <Text style={styles.sectionLabel}>ADAUGĂ INTRARE ÎN MEMORIE (USER_MEMORIES)</Text>
                 <View style={styles.formRow}>
@@ -148,75 +243,91 @@ export default function MemoryPreferences() {
                         onChangeText={setNewValue}
                     />
 
-                    <TouchableOpacity style={styles.saveBtn} onPress={handleAddMemory}>
-                        <Ionicons name="add-circle-outline" size={16} color="#fff" />
+                    <TouchableOpacity
+                        style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+                        onPress={handleAddMemory}
+                        disabled={saving}
+                    >
+                        {saving ? (
+                            <ActivityIndicator size="small" color="#fff" />
+                        ) : (
+                            <Ionicons name="add-circle-outline" size={16} color="#fff" />
+                        )}
                         <Text style={styles.saveBtnText}>Salvează în Memorie</Text>
                     </TouchableOpacity>
                 </View>
             </View>
 
-            {/* Two Columns: Long-Term vs Short-Term */}
-            <View style={styles.columnsSplit}>
-                {/* Long-Term Memory */}
-                <View style={styles.memoryColumn}>
-                    <View style={styles.colHeader}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Ionicons name="server-outline" size={16} color="#818cf8" />
-                            <Text style={styles.colTitle}>Memorie pe Termen Lung ({longTermMemories.length})</Text>
-                        </View>
-                        <Text style={styles.colBadge}>Persistentă SQL</Text>
-                    </View>
-
-                    <ScrollView contentContainerStyle={styles.cardsList} showsVerticalScrollIndicator={false}>
-                        {longTermMemories.map(item => (
-                            <View key={item.id} style={styles.memCard}>
-                                <View style={styles.memTop}>
-                                    <Text style={styles.memKey}>{item.KEY}</Text>
-                                    <TouchableOpacity onPress={() => handleDeleteMemory(item.id)} style={styles.deleteBtn}>
-                                        <Ionicons name="trash-outline" size={15} color="#f87171" />
-                                    </TouchableOpacity>
-                                </View>
-                                <Text style={styles.memValue}>{item.value}</Text>
-                                <Text style={styles.memDate}>Actualizat: {item.updated_at}</Text>
+            {loading ? (
+                <View style={styles.loadingContainer}>
+                    <ActivityIndicator size="large" color="#4f46e5" />
+                    <Text style={styles.loadingText}>Se încarcă memoriile din baza de date...</Text>
+                </View>
+            ) : (
+                <View style={styles.columnsSplit}>
+                    <View style={styles.memoryColumn}>
+                        <View style={styles.colHeader}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="server-outline" size={16} color="#818cf8" />
+                                <Text style={styles.colTitle}>Memorie pe Termen Lung ({longTermMemories.length})</Text>
                             </View>
-                        ))}
-                    </ScrollView>
-                </View>
-
-                {/* Short-Term Memory */}
-                <View style={styles.memoryColumn}>
-                    <View style={styles.colHeader}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Ionicons name="flash-outline" size={16} color="#34d399" />
-                            <Text style={styles.colTitle}>Memorie pe Termen Scurt ({shortTermMemories.length})</Text>
+                            <Text style={styles.colBadge}>Persistentă SQL</Text>
                         </View>
-                        {shortTermMemories.length > 0 && (
-                            <TouchableOpacity style={styles.clearBtn} onPress={handleClearShortTerm}>
-                                <Text style={styles.clearBtnText}>Resetează sesiunea</Text>
-                            </TouchableOpacity>
-                        )}
+
+                        <ScrollView contentContainerStyle={styles.cardsList} showsVerticalScrollIndicator={false}>
+                            {longTermMemories.length === 0 ? (
+                                <Text style={styles.emptyText}>Nu există preferințe salvate pe termen lung.</Text>
+                            ) : (
+                                longTermMemories.map(item => (
+                                    <View key={item.id} style={styles.memCard}>
+                                        <View style={styles.memTop}>
+                                            <Text style={styles.memKey}>{item.KEY}</Text>
+                                            <TouchableOpacity onPress={() => handleDeleteMemory(item.id)} style={styles.deleteBtn}>
+                                                <Ionicons name="trash-outline" size={15} color="#f87171" />
+                                            </TouchableOpacity>
+                                        </View>
+                                        <Text style={styles.memValue}>{item.value}</Text>
+                                        <Text style={styles.memDate}>Actualizat: {formatDate(item.updated_at)}</Text>
+                                    </View>
+                                ))
+                            )}
+                        </ScrollView>
                     </View>
 
-                    <ScrollView contentContainerStyle={styles.cardsList} showsVerticalScrollIndicator={false}>
-                        {shortTermMemories.length === 0 ? (
-                            <Text style={styles.emptyText}>Contextul sesiunii curente este gol.</Text>
-                        ) : (
-                            shortTermMemories.map(item => (
-                                <View key={item.id} style={[styles.memCard, { borderColor: 'rgba(52, 211, 153, 0.25)' }]}>
-                                    <View style={styles.memTop}>
-                                        <Text style={[styles.memKey, { color: '#34d399' }]}>{item.KEY}</Text>
-                                        <TouchableOpacity onPress={() => handleDeleteMemory(item.id)} style={styles.deleteBtn}>
-                                            <Ionicons name="trash-outline" size={15} color="#f87171" />
-                                        </TouchableOpacity>
+                    <View style={styles.memoryColumn}>
+                        <View style={styles.colHeader}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <Ionicons name="flash-outline" size={16} color="#34d399" />
+                                <Text style={styles.colTitle}>Memorie pe Termen Scurt ({shortTermMemories.length})</Text>
+                            </View>
+                            {shortTermMemories.length > 0 && (
+                                <TouchableOpacity style={styles.clearBtn} onPress={handleClearShortTerm}>
+                                    <Text style={styles.clearBtnText}>Resetează sesiunea</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
+
+                        <ScrollView contentContainerStyle={styles.cardsList} showsVerticalScrollIndicator={false}>
+                            {shortTermMemories.length === 0 ? (
+                                <Text style={styles.emptyText}>Contextul sesiunii curente este gol.</Text>
+                            ) : (
+                                shortTermMemories.map(item => (
+                                    <View key={item.id} style={[styles.memCard, { borderColor: 'rgba(52, 211, 153, 0.25)' }]}>
+                                        <View style={styles.memTop}>
+                                            <Text style={[styles.memKey, { color: '#34d399' }]}>{item.KEY}</Text>
+                                            <TouchableOpacity onPress={() => handleDeleteMemory(item.id)} style={styles.deleteBtn}>
+                                                <Ionicons name="trash-outline" size={15} color="#f87171" />
+                                            </TouchableOpacity>
+                                        </View>
+                                        <Text style={styles.memValue}>{item.value}</Text>
+                                        <Text style={styles.memDate}>Actualizat: {formatDate(item.updated_at)}</Text>
                                     </View>
-                                    <Text style={styles.memValue}>{item.value}</Text>
-                                    <Text style={styles.memDate}>{item.updated_at}</Text>
-                                </View>
-                            ))
-                        )}
-                    </ScrollView>
+                                ))
+                            )}
+                        </ScrollView>
+                    </View>
                 </View>
-            </View>
+            )}
         </View>
     );
 }
@@ -231,6 +342,10 @@ const styles = StyleSheet.create({
     switchTitle: { fontSize: 12, fontWeight: '700', color: '#f8fafc' },
     switchSub: { fontSize: 10, color: '#94a3b8' },
 
+    errorBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(239, 68, 68, 0.12)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.3)', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
+    errorText: { flex: 1, color: '#fca5a5', fontSize: 12 },
+    retryText: { color: '#f87171', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+
     addCard: { backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 14, gap: 10 },
     sectionLabel: { fontSize: 11, fontWeight: '700', color: '#64748b', letterSpacing: 0.7 },
     formRow: { flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
@@ -242,6 +357,9 @@ const styles = StyleSheet.create({
     input: { height: 38, backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 10, paddingHorizontal: 12, color: '#f8fafc', fontSize: 13 },
     saveBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#4f46e5', height: 38, paddingHorizontal: 14, borderRadius: 10 },
     saveBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+
+    loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 },
+    loadingText: { color: '#94a3b8', fontSize: 13 },
 
     columnsSplit: { flex: 1, flexDirection: 'row', gap: 16 },
     memoryColumn: { flex: 1, backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 16, gap: 12 },

@@ -12,11 +12,12 @@ import { api } from '../services/api';
 
 const STORAGE_USER_ID_KEY = 'productivity_assistant_user_id';
 const STORAGE_USER_NAME_KEY = 'productivity_assistant_user_name';
+const STORAGE_TOKEN_KEY = 'productivity_assistant_access_token';
 
 export default function Dashboard({ route, navigation }) {
     const paramUserId = route?.params?.userId;
     const paramUserName = route?.params?.userName;
-    const accessToken = route?.params?.accessToken;
+    const paramToken = route?.params?.accessToken;
 
     const [userId, setUserId] = useState(() => {
         if (paramUserId) return paramUserId;
@@ -36,6 +37,21 @@ export default function Dashboard({ route, navigation }) {
         }
     });
 
+    const [accessToken, setAccessToken] = useState(() => {
+        if (paramToken) return paramToken;
+        try {
+            if (typeof window !== 'undefined') {
+                return (
+                    window.localStorage.getItem(STORAGE_TOKEN_KEY) ||
+                    window.localStorage.getItem('access_token') ||
+                    window.localStorage.getItem('token') ||
+                    null
+                );
+            }
+        } catch (_) {}
+        return null;
+    });
+
     useEffect(() => {
         if (paramUserId) {
             setUserId(paramUserId);
@@ -53,7 +69,15 @@ export default function Dashboard({ route, navigation }) {
                 }
             } catch (_) {}
         }
-    }, [paramUserId, paramUserName]);
+        if (paramToken) {
+            setAccessToken(paramToken);
+            try {
+                if (typeof window !== 'undefined') {
+                    window.localStorage.setItem(STORAGE_TOKEN_KEY, String(paramToken));
+                }
+            } catch (_) {}
+        }
+    }, [paramUserId, paramUserName, paramToken]);
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [activeSection, setActiveSection] = useState('chat');
@@ -94,7 +118,6 @@ export default function Dashboard({ route, navigation }) {
         }
     }, []);
 
-    // 1. Preluare istoric chat-uri la montare și încărcarea primului chat dacă există
     useEffect(() => {
         api.getChats(userId).then(chats => {
             const list = Array.isArray(chats) ? chats : [];
@@ -113,7 +136,6 @@ export default function Dashboard({ route, navigation }) {
         }).catch(err => console.error("Eroare preluare chat-uri:", err));
     }, [userId, loadChatSession]);
 
-    // 2. Creare chat nou (la click pe "Chat Nou / Workflow") — rămâne pe același draft gol dacă nu s-a scris nimic
     const handleNewChat = () => {
         if (isDraftChat && messages.length === 0) {
             setCurrentChatId(null);
@@ -129,7 +151,6 @@ export default function Dashboard({ route, navigation }) {
         setExecutionLogs([]);
     };
 
-    // 3. Trimitere mesaj / document (păstrează fișierul ca obiect file în istoric, fără răspuns automat când este doar fișier)
     const handleSendMessage = async (text, file, agent) => {
         let activeId = currentChatId;
         const cleanText = (text && text.trim()) ? text.trim() : '';
@@ -181,7 +202,6 @@ export default function Dashboard({ route, navigation }) {
         }
     };
 
-    // 4. Aprobare umană (Human-in-the-Loop)
     const handleApprove = async () => {
         if (!currentChatId) return;
         try {
@@ -197,6 +217,13 @@ export default function Dashboard({ route, navigation }) {
     };
 
     const handleLogout = () => {
+        try {
+            if (typeof window !== 'undefined') {
+                window.localStorage.removeItem(STORAGE_TOKEN_KEY);
+                window.localStorage.removeItem('access_token');
+                window.localStorage.removeItem('token');
+            }
+        } catch (_) {}
         navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
     };
 
@@ -259,7 +286,7 @@ export default function Dashboard({ route, navigation }) {
                 )}
 
                 {activeSection === 'memory' && (
-                    <MemoryPreferences />
+                    <MemoryPreferences userId={userId} accessToken={accessToken} />
                 )}
 
                 {activeSection === 'metrics' && (

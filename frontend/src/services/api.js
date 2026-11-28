@@ -87,5 +87,57 @@ export const api = {
             throw new Error(data.detail || 'Evenimentul nu a putut fi șters.');
         }
         return data;
+    },
+
+    // --- USER MEMORIES & PREFERENCES (JWT) ---
+    async getMemories(accessToken, memoryType = null) {
+        const query = memoryType ? `?memory_type=${encodeURIComponent(memoryType)}` : '';
+        const res = await fetch(`${API_URL}/memories/${query}`, {
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Memoriile nu au putut fi încărcate.');
+        }
+        return data;
+    },
+
+    async saveMemory(accessToken, { memory_type, KEY, value }) {
+        const res = await fetch(`${API_URL}/memories/`, {
+            method: 'POST',
+            headers: buildAuthHeaders(accessToken, {
+                'Content-Type': 'application/json',
+            }),
+            body: JSON.stringify({ memory_type, KEY, value }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Intrarea în memorie nu a putut fi salvată.');
+        }
+        return data;
+    },
+
+    async deleteMemory(accessToken, memoryId) {
+        const res = await fetch(`${API_URL}/memories/${memoryId}`, {
+            method: 'DELETE',
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Intrarea nu a putut fi ștearsă.');
+        }
+        return data;
+    },
+
+    async clearShortTermMemories(accessToken) {
+        const res = await fetch(`${API_URL}/memories/short-term`, {
+            method: 'DELETE',
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Memoria pe termen scurt nu a putut fi resetată.');
+        }
+        return data;
     }
 };
