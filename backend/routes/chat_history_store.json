@@ -1,0 +1,352 @@
+{
+  "chats": {
+    "10179687-ee6f-4603-8dc5-b1e8fa1e5e0c": {
+      "id": "10179687-ee6f-4603-8dc5-b1e8fa1e5e0c",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Miercuri timp iunvat capitole",
+      "created_at": "2026-11-19T12:06:43.645829",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "miercuri vreau sa am timp sa iunvat 3 capitole la examen la AR si sa merg la sala"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "0baff813-27fd-46c8-95ab-235ecd6d2336": {
+      "id": "0baff813-27fd-46c8-95ab-235ecd6d2336",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Planififca maine timp licenta",
+      "created_at": "2026-11-19T12:04:15.318308",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "planififca pe maine sa am timp sa fac la licenta, sa invat la examen si sa merg la tuns"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "761f9721-2afe-409c-8a30-92e504cfd713": {
+      "id": "761f9721-2afe-409c-8a30-92e504cfd713",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Merg sala duc vizita",
+      "created_at": "2026-11-19T12:02:47.100054",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "vreau sa merg la sala, sa ma duc in vizita la bunici si sa ma duc la facultate, aranjeaza le sa fie bine"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "a711ce7a-526d-4ca3-b975-9b003fee4005": {
+      "id": "a711ce7a-526d-4ca3-b975-9b003fee4005",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Planifica maine pot inavata",
+      "created_at": "2026-11-18T22:21:44.726478",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "planifica pe maine sa pot inavata 3 capitole pt examenul de AR"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "e8d68924-111c-4b47-9575-d572d125a4e2": {
+      "id": "e8d68924-111c-4b47-9575-d572d125a4e2",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Yyyyyy",
+      "created_at": "2026-11-18T22:20:54.940174",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "yyyyyy"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "f51f149c-93db-4775-b153-860efc377470": {
+      "id": "f51f149c-93db-4775-b153-860efc377470",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Ghkkhg",
+      "created_at": "2026-11-18T22:20:40.939440",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "ghkkhg"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "995f5d6a-49ae-4712-8f07-acfc321d0a5e": {
+      "id": "995f5d6a-49ae-4712-8f07-acfc321d0a5e",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-18T22:19:53.451914",
+      "messages": []
+    },
+    "2785b30f-adcd-4bb4-b5ca-9e42a9b2c2fe": {
+      "id": "2785b30f-adcd-4bb4-b5ca-9e42a9b2c2fe",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-18T22:17:58.046342",
+      "messages": []
+    },
+    "042fa909-c342-4f6a-805b-dcdec07c9189": {
+      "id": "042fa909-c342-4f6a-805b-dcdec07c9189",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Jkbjkbjk",
+      "created_at": "2026-11-18T22:14:36.786572",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "jkbjkbjk\n"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "dda2a721-3d94-4558-ace7-e4683230b73c": {
+      "id": "dda2a721-3d94-4558-ace7-e4683230b73c",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Planmifica maine merg sala",
+      "created_at": "2026-11-19T12:16:40.207844",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "planmifica pe maine sa merg la sala, sa inavt pt examen, si sa fac la licenta"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "user",
+          "text": "fdaa"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "user",
+          "text": "fsad"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "✅ Aprobare umană confirmată. Acțiunile externe au fost executate cu succes!"
+        }
+      ]
+    },
+    "1bbd50b1-22ca-4267-893a-2fd2b2275acc": {
+      "id": "1bbd50b1-22ca-4267-893a-2fd2b2275acc",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-19T12:17:09.290213",
+      "messages": []
+    },
+    "6e05d17a-6d57-40c0-ae04-3d4ae8055871": {
+      "id": "6e05d17a-6d57-40c0-ae04-3d4ae8055871",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Asfdga",
+      "created_at": "2026-11-19T12:17:24.408039",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "asfdga"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "8cd03b39-8b4b-4de5-bf35-44118698f85f": {
+      "id": "8cd03b39-8b4b-4de5-bf35-44118698f85f",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-19T12:19:41.839578",
+      "messages": []
+    },
+    "66bd1881-40a5-4229-b7f6-3d45a4d87648": {
+      "id": "66bd1881-40a5-4229-b7f6-3d45a4d87648",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-19T12:19:45.674066",
+      "messages": []
+    },
+    "770f941b-afd2-4463-a597-08e8a7b77651": {
+      "id": "770f941b-afd2-4463-a597-08e8a7b77651",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-19T12:19:46.408433",
+      "messages": []
+    },
+    "237395b6-a102-464f-b3aa-44cfaebf904e": {
+      "id": "237395b6-a102-464f-b3aa-44cfaebf904e",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Chat Nou",
+      "created_at": "2026-11-19T12:19:46.872830",
+      "messages": []
+    },
+    "119a2893-e3f2-4b02-945f-7077c48180f4": {
+      "id": "119a2893-e3f2-4b02-945f-7077c48180f4",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Planifică mâine pot trei",
+      "created_at": "2026-11-19T12:28:47.472498",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "planifică pe mâine să pot să fac trei ore la licență să mă duc în vizită la bunica mea să mă duc la sală și"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "user",
+          "text": "okay dar planifică și să pot să învăț"
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "✅ Aprobare umană confirmată. Acțiunile externe au fost executate cu succes!"
+        }
+      ]
+    },
+    "268161fa-6109-40fd-b577-1c342c037f61": {
+      "id": "268161fa-6109-40fd-b577-1c342c037f61",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Fișier atașat api",
+      "created_at": "2026-11-19T12:40:53.884169",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "Fișier atașat: api.js"
+        }
+      ]
+    },
+    "45fd20f0-2e1a-4ffe-8033-22675ec9e1e3": {
+      "id": "45fd20f0-2e1a-4ffe-8033-22675ec9e1e3",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Api",
+      "created_at": "2026-11-19T12:44:32.968134",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "api.js",
+          "file": null
+        },
+        {
+          "sender": "user",
+          "text": "",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        },
+        {
+          "sender": "assistant",
+          "text": "✅ Aprobare umană confirmată. Acțiunile externe au fost executate cu succes!"
+        },
+        {
+          "sender": "user",
+          "text": "",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+        }
+      ]
+    },
+    "f53cff92-b175-4625-a4e0-089c8daae664": {
+      "id": "f53cff92-b175-4625-a4e0-089c8daae664",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Api",
+      "created_at": "2026-11-19T12:48:38.655077",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "api.js",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile.",
+          "file": null
+        }
+      ]
+    },
+    "71fa41da-56f5-4346-9822-b2178110ab91": {
+      "id": "71fa41da-56f5-4346-9822-b2178110ab91",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Ce faci",
+      "created_at": "2026-11-25T13:51:51.119581",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "ce faci",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile.",
+          "file": null
+        }
+      ]
+    }
+  }
+}
