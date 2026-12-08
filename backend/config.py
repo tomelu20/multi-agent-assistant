@@ -1,5 +1,5 @@
 import os
-from typing import List
+from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
@@ -12,6 +12,11 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str
     GOOGLE_CLIENT_ID: str
+
+    # Claude (Anthropic). Dacă lipsește cheia, SDK-ul folosește profilul `ant auth login`.
+    ANTHROPIC_API_KEY: Optional[str] = None
+    CLAUDE_MODEL: str = "claude-opus-5-5"
+    CALENDAR_AGENT_EFFORT: str = "medium"  # low | medium | high | xhigh | max
 
     model_config = SettingsConfigDict(
         env_file = ".env",

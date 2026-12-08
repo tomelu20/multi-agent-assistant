@@ -158,7 +158,7 @@ export default function TasksNotes() {
                 <View>
                     <Text style={styles.pageTitle}>Task-uri & Note Inteligente</Text>
                     <Text style={styles.pageSub}>
-                        Sarcini extrase de Task & Document Agent cu validare umană înainte de salvare definitivă.
+                        Sarcini extrase de Scribe (Task Agent) cu validare umană înainte de salvare definitivă.
                     </Text>
                 </View>
 

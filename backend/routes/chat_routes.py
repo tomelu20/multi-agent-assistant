@@ -9,8 +9,11 @@ import re
 
 # Importuri absolute, corecte pentru ruterul rulat din interiorul folderului backend
 from database import get_db
-from models import Workflow, UserApproval, PlannerStep, User
+from models import Workflow, UserApproval, PlannerStep, User, ExecutionLog
 from schemas.schemas import WorkflowCreate, WorkflowResponse, UserApprovalResponse
+from agents.calendar_agent import CalendarAgent
+from agents import calendar_tools
+from agents.names import CALENDAR_AGENT, APPROVAL_GATE
 
 router = APIRouter(prefix="/api", tags=["Chat & Workflows"])
 
@@ -123,23 +126,6 @@ def _ensure_chat_record(workflow: Workflow, store: Dict[str, Any]) -> Dict[str, 
         initial_messages: List[Dict[str, Any]] = []
         if workflow.raw_request and workflow.raw_request.strip() not in ("", "Chat Nou"):
             initial_messages.append({"sender": "user", "text": workflow.raw_request, "file": None})
-            steps = sorted(
-                getattr(workflow, "planner_steps", []) or [],
-                key=lambda s: getattr(s, "step_number", 0) or 0
-            )
-            for _ in steps:
-                initial_messages.append({
-                    "sender": "assistant",
-                    "text": "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile.",
-                    "file": None
-                })
-            for approval in (getattr(workflow, "approvals", []) or []):
-                if getattr(approval, "status", None) == "approved":
-                    initial_messages.append({
-                        "sender": "assistant",
-                        "text": "✅ Aprobare umană confirmată. Acțiunile externe au fost executate cu succes!",
-                        "file": None
-                    })
 
         chats_map[chat_key] = {
             "id": chat_key,
@@ -227,14 +213,14 @@ def get_chat_messages(chat_id: UUID, db: Session = Depends(get_db)):
     store = _load_store()
     msgs = _build_chat_messages(workflow, store)
     has_file_only_last = bool(msgs) and msgs[-1].get("sender") == "user" and msgs[-1].get("file") and not msgs[-1].get("text")
-    approvals = getattr(workflow, "approvals", []) or []
-    pending_approval = (not has_file_only_last) and any(getattr(a, "status", None) == "pending_approval" for a in approvals)
+    pending = [] if has_file_only_last else _pending_approvals(db, workflow.id)
 
     return {
         "chat_id": str(workflow.id),
         "title": _get_workflow_title(workflow, store),
         "messages": msgs,
-        "requiresApproval": pending_approval
+        "requiresApproval": bool(pending),
+        "pendingActions": [calendar_tools.describe_approval(a) for a in pending]
     }
 
 
@@ -348,72 +334,154 @@ def send_message(chat_id: UUID, payload: WorkflowCreate, db: Session = Depends(g
             "requiresApproval": False
         }
 
-    assistant_reply = "[Planner Master] Am preluat cererea, am descompus-o în pași și am validat acțiunile."
+    # Planner-ul (Maestro) nu este încă implementat: momentan toate cererile merg direct la Chronos.
+    history = [m for m in existing_messages[:-1] if not m.get("file")]
+    step = PlannerStep(
+        workflow_id=workflow.id,
+        step_number=len(getattr(workflow, "planner_steps", []) or []) + 1,
+        description=f"Cerere calendar: {text_clean}",
+        assigned_role=CALENDAR_AGENT,
+        status="running"
+    )
+    db.add(step)
+    db.flush()
+
+    agent = CalendarAgent(db, user_id=workflow.user_id, workflow_id=workflow.id, step_id=step.id)
+    result = agent.run(text_clean, history)
+
+    if result.pending_approval_ids:
+        step.status = "pending_approval"
+        workflow.status = "pending_approval"
+    else:
+        step.status = "completed" if result.success else "failed"
+        workflow.status = "completed" if result.success else "failed"
+    db.commit()
+
+    assistant_reply = f"[{CALENDAR_AGENT}] {result.reply}"
     existing_messages.append({"sender": "assistant", "text": assistant_reply, "file": None})
     record["messages"] = existing_messages
     _save_store(store)
 
-    existing_steps = getattr(workflow, "planner_steps", []) or []
-    next_step_number = len(existing_steps) + 1
-
-    step = PlannerStep(
-        workflow_id=workflow.id,
-        step_number=next_step_number,
-        description=f"Analiză obiectiv: {text_clean}",
-        assigned_role="Planner Master",
-        status="pending"
-    )
-    db.add(step)
-
-    approval = UserApproval(
-        workflow_id=workflow.id,
-        action_type="Write Action",
-        action_payload=f"Executare scriere/modificare pentru: {text_clean}",
-        status="pending_approval"
-    )
-    db.add(approval)
-    db.commit()
-
+    pending = _pending_approvals(db, workflow.id)
     return {
-        "success": True,
+        "success": result.success,
         "newTitle": generated_title,
         "reply": assistant_reply,
-        "requiresApproval": True
+        "requiresApproval": bool(pending),
+        "pendingActions": [calendar_tools.describe_approval(a) for a in pending],
+        "metrics": {
+            "llm_calls": result.llm_calls,
+            "tool_calls": result.tool_calls,
+            "latency_ms": result.total_latency_ms,
+            "approx_cost_usd": round(result.total_cost_usd, 6)
+        }
     }
+
+
+def _pending_approvals(db: Session, workflow_id: UUID) -> List[UserApproval]:
+    return (
+        db.query(UserApproval)
+        .filter(UserApproval.workflow_id == workflow_id, UserApproval.status == "pending_approval")
+        .order_by(UserApproval.created_at)
+        .all()
+    )
+
+
+def _append_assistant_message(chat_id: UUID, text: str) -> None:
+    store = _load_store()
+    chat = store.get("chats", {}).get(str(chat_id))
+    if chat is not None:
+        chat.setdefault("messages", []).append({"sender": "assistant", "text": text, "file": None})
+        _save_store(store)
+
+
+def _finish_workflow(db: Session, workflow: Workflow) -> None:
+    for step in workflow.planner_steps or []:
+        if step.status == "pending_approval":
+            step.status = "completed"
+    workflow.status = "completed"
 
 
 @router.post("/chats/{chat_id}/approve")
-def approve_action(chat_id: UUID, db: Session = Depends(get_db)):
-    """Confirmă aprobarea umană (Human-in-the-Loop) și actualizează starea în baza de date."""
-    approval = db.query(UserApproval).filter(
-        UserApproval.workflow_id == chat_id,
-        UserApproval.status == "pending_approval"
-    ).first()
-
-    if approval:
-        approval.status = "approved"
-        approval.decided_at = datetime.utcnow()
-        db.commit()
-
+def approve_action(chat_id: UUID, approval_id: Optional[UUID] = None, db: Session = Depends(get_db)):
+    """Human-in-the-Loop: execută acțiunile aprobate (toate cele în așteptare, sau doar `approval_id`)."""
     workflow = db.query(Workflow).filter(Workflow.id == chat_id).first()
-    if workflow:
-        workflow.status = "completed"
-        db.commit()
+    if not workflow:
+        raise HTTPException(status_code=404, detail="Workflow-ul nu a fost găsit.")
 
-    confirm_msg = "✅ Aprobare umană confirmată. Acțiunile externe au fost executate cu succes!"
+    pending = _pending_approvals(db, chat_id)
+    if approval_id:
+        pending = [a for a in pending if a.id == approval_id]
+    if not pending:
+        return {"success": False, "message": "Nu există acțiuni în așteptarea aprobării.", "pendingActions": []}
 
-    store = _load_store()
-    chat_key = str(chat_id)
-    if chat_key in store.get("chats", {}):
-        msgs = store["chats"][chat_key].get("messages") or []
-        msgs.append({"sender": "assistant", "text": confirm_msg, "file": None})
-        store["chats"][chat_key]["messages"] = msgs
-        _save_store(store)
+    done, failed = [], []
+    for approval in pending:
+        approval.decided_at = datetime.utcnow()
+        payload = calendar_tools.describe_approval(approval)["payload"]
+        try:
+            if approval.action_type != calendar_tools.ACTION_CREATE_EVENT:
+                raise calendar_tools.ToolError(f"Tip de acțiune necunoscut: {approval.action_type}")
+            created = calendar_tools.execute_calendar_approval(db, workflow.user_id, approval)
+            approval.status = "approved"
+            done.append(created)
+            db.add(ExecutionLog(workflow_id=chat_id, agent_name=APPROVAL_GATE, tool_name="create_calendar_event",
+                                input_payload=json.dumps(payload, ensure_ascii=False),
+                                output_payload=json.dumps(created, ensure_ascii=False), success=True))
+        except calendar_tools.ToolError as err:
+            approval.status = "failed"
+            failed.append(f"{payload.get('title', '?')}: {err}")
+            db.add(ExecutionLog(workflow_id=chat_id, agent_name=APPROVAL_GATE, tool_name="create_calendar_event",
+                                input_payload=json.dumps(payload, ensure_ascii=False),
+                                output_payload=json.dumps({"error": str(err)}, ensure_ascii=False), success=False))
+
+    remaining = _pending_approvals(db, chat_id)
+    if not remaining:
+        _finish_workflow(db, workflow)
+    db.commit()
+
+    lines = []
+    if done:
+        lines.append("✅ Aprobare confirmată. Evenimente adăugate în calendar:")
+        lines += [f"• {e['date']} {e['start_time']}-{e['end_time']} – {e['title']}" for e in done]
+    if failed:
+        lines.append("⚠️ Nu am putut adăuga:")
+        lines += [f"• {f}" for f in failed]
+    confirm_msg = "\n".join(lines)
+    _append_assistant_message(chat_id, confirm_msg)
 
     return {
-        "success": True,
-        "message": confirm_msg
+        "success": not failed,
+        "message": confirm_msg,
+        "pendingActions": [calendar_tools.describe_approval(a) for a in remaining]
     }
+
+
+@router.post("/chats/{chat_id}/reject")
+def reject_action(chat_id: UUID, approval_id: Optional[UUID] = None, db: Session = Depends(get_db)):
+    """Respinge acțiunile propuse; nimic nu se scrie în calendar."""
+    workflow = db.query(Workflow).filter(Workflow.id == chat_id).first()
+    if not workflow:
+        raise HTTPException(status_code=404, detail="Workflow-ul nu a fost găsit.")
+
+    pending = _pending_approvals(db, chat_id)
+    if approval_id:
+        pending = [a for a in pending if a.id == approval_id]
+    for approval in pending:
+        approval.status = "rejected"
+        approval.decided_at = datetime.utcnow()
+        db.add(ExecutionLog(workflow_id=chat_id, agent_name=APPROVAL_GATE, tool_name="reject_action",
+                            input_payload=approval.action_payload, output_payload=None, success=True))
+
+    remaining = _pending_approvals(db, chat_id)
+    if not remaining:
+        _finish_workflow(db, workflow)
+    db.commit()
+
+    msg = f"❌ Am anulat {len(pending)} propunere(i). Calendarul nu a fost modificat."
+    _append_assistant_message(chat_id, msg)
+    return {"success": True, "message": msg,
+            "pendingActions": [calendar_tools.describe_approval(a) for a in remaining]}
 
 
 @router.get("/chats/{chat_id}/logs")
@@ -425,11 +493,17 @@ def get_logs(chat_id: UUID, db: Session = Depends(get_db)):
 
     logs = [
         {
+            "id": str(log.id),
+            "step_id": str(log.step_id) if log.step_id else None,
             "agent_name": log.agent_name,
             "tool_name": log.tool_name,
+            "input_payload": log.input_payload,
+            "output_payload": log.output_payload,
+            "latency_ms": log.latency_ms,
+            "approx_cost": log.approx_cost,
             "success": log.success,
             "timestamp": log.timestamp
         }
-        for log in workflow.execution_logs
+        for log in sorted(workflow.execution_logs, key=lambda l: l.timestamp or datetime.min)
     ]
     return logs

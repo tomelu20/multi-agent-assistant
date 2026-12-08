@@ -3,16 +3,16 @@ import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView } from 
 import { Ionicons } from '@expo/vector-icons';
 
 const MOCK_STEPS = [
-    { id: 's1', step_number: 1, assigned_role: 'Planner Master', description: 'Descompunere obiectiv și verificare constrângeri temporale', status: 'completed' },
-    { id: 's2', step_number: 2, assigned_role: 'Calendar Agent', description: 'Interogare evenimente existente și identificare ferestre libere', status: 'completed' },
-    { id: 's3', step_number: 3, assigned_role: 'Task & Document Agent', description: 'Extragere sarcini acționabile din notițele atașate', status: 'completed' },
+    { id: 's1', step_number: 1, assigned_role: 'Maestro', description: 'Descompunere obiectiv și verificare constrângeri temporale', status: 'completed' },
+    { id: 's2', step_number: 2, assigned_role: 'Chronos', description: 'Interogare evenimente existente și identificare ferestre libere', status: 'completed' },
+    { id: 's3', step_number: 3, assigned_role: 'Scribe', description: 'Extragere sarcini acționabile din notițele atașate', status: 'completed' },
     { id: 's4', step_number: 4, assigned_role: 'Human Approval Gate', description: 'Așteptare confirmare utilizator pentru scriere în calendar & DB', status: 'pending_approval' },
 ];
 
 const MOCK_LOGS = [
     {
         id: 'log-1',
-        agent_name: 'Planner Master',
+        agent_name: 'Maestro',
         tool_name: 'decompose_goal',
         input_payload: '{"goal": "Planifică ziua de mâine și extrage task-uri din notițe"}',
         output_payload: '{"steps_count": 4, "requires_approval": true}',
@@ -23,7 +23,7 @@ const MOCK_LOGS = [
     },
     {
         id: 'log-2',
-        agent_name: 'Calendar Agent',
+        agent_name: 'Chronos',
         tool_name: 'read_calendar_events',
         input_payload: '{"date": "20-11-2026", "timezone": "Europe/Bucharest"}',
         output_payload: '{"events_found": 2, "free_slots": ["11:00-13:00", "15:30-18:00"]}',
@@ -34,7 +34,7 @@ const MOCK_LOGS = [
     },
     {
         id: 'log-3',
-        agent_name: 'Task & Document Agent',
+        agent_name: 'Scribe',
         tool_name: 'parse_document_notes',
         input_payload: '{"file": "Plan_Licenta.docx", "extract_deadlines": true}',
         output_payload: '{"draft_tasks": 3, "confidence": 0.96}',
@@ -45,7 +45,7 @@ const MOCK_LOGS = [
     },
     {
         id: 'log-4',
-        agent_name: 'Calendar Agent',
+        agent_name: 'Chronos',
         tool_name: 'propose_schedule_slot',
         input_payload: '{"title": "Lucru Licență (2h)", "slot": "11:00-13:00"}',
         output_payload: '{"error": "Conflict detectat la prima încercare; replanificat pe 15:30-17:30"}',

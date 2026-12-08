@@ -2,9 +2,9 @@ import React, { useState, useRef } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-export default function ChatArea({ messages, onSendMessage, pendingApproval, onApprove }) {
+export default function ChatArea({ messages, onSendMessage, pendingApproval, pendingActions = [], isAgentRunning = false, onApprove, onReject }) {
     const [inputText, setInputText] = useState('');
-    const [selectedAgent, setSelectedAgent] = useState('Planner Master (3.5)');
+    const [selectedAgent, setSelectedAgent] = useState('Chronos (Calendar)');
     const [showAgentMenu, setShowAgentMenu] = useState(false);
     const [showAttachMenu, setShowAttachMenu] = useState(false);
     const [showDriveModal, setShowDriveModal] = useState(false);
@@ -14,10 +14,10 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, onA
     const fileInputRef = useRef(null);
 
     const agentsList = [
-        { id: 'planner', name: 'Planner Master', model: '3.5 Flash-Lite' },
-        { id: 'calendar', name: 'Calendar Agent', model: '3.8 Flash' },
-        { id: 'task', name: 'Task & Document Agent', model: '3.1 Pro' },
-        { id: 'memory', name: 'Memory Agent', model: '4 Carbon' },
+        // Doar Chronos este implementat momentan; Maestro și Scribe urmează.
+        { id: 'calendar', name: 'Chronos', role: 'Calendar', model: 'Claude Opus 5.5' },
+        { id: 'planner', name: 'Maestro', role: 'Planner', model: 'în curând' },
+        { id: 'task', name: 'Scribe', role: 'Tasks & Notes', model: 'în curând' },
     ];
 
     const driveSampleFiles = [
@@ -194,15 +194,48 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, onA
                     })
                 )}
 
+                {isAgentRunning && (
+                    <View style={[styles.messageRow, styles.assistantRow]}>
+                        <View style={styles.avatarAgent}>
+                            <Ionicons name="calendar-outline" size={14} color="#818cf8" />
+                        </View>
+                        <View style={[styles.messageBubble, styles.assistantBubble]}>
+                            <Text style={styles.messageText}>Chronos verifică calendarul...</Text>
+                        </View>
+                    </View>
+                )}
+
                 {pendingApproval && (
                     <View style={styles.approvalBox}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="alert-circle" size={20} color="#f59e0b" />
                             <Text style={styles.approvalTitle}>Aprobare Umană Necesară (Write Action)</Text>
                         </View>
-                        <Text style={styles.approvalDesc}>Asistentul dorește să creeze task-uri în baza de date și să modifice calendarul extern.</Text>
-                        <TouchableOpacity style={styles.approveButton} onPress={onApprove}>
-                            <Text style={styles.approveButtonText}>Aprobă și Execută Acțiunea</Text>
+                        <Text style={styles.approvalDesc}>
+                            Chronos propune {pendingActions.length || 'următoarele'} eveniment(e) noi în calendar. Nimic nu se salvează fără acordul tău.
+                        </Text>
+                        {pendingActions.map((action) => {
+                            const p = action.payload || {};
+                            return (
+                                <View key={action.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: 'rgba(245, 158, 11, 0.2)' }}>
+                                    <Text style={styles.messageText}>📅 {p.date} {p.start_time}-{p.end_time} – {p.title}</Text>
+                                    {p.reason ? <Text style={styles.approvalDesc}>{p.reason}</Text> : null}
+                                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                                        <TouchableOpacity onPress={() => onApprove(action.id)}>
+                                            <Text style={{ color: '#22c55e', fontSize: 12, fontWeight: '700' }}>Aprobă</Text>
+                                        </TouchableOpacity>
+                                        <TouchableOpacity onPress={() => onReject(action.id)}>
+                                            <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: '700' }}>Respinge</Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                </View>
+                            );
+                        })}
+                        <TouchableOpacity style={styles.approveButton} onPress={() => onApprove()}>
+                            <Text style={styles.approveButtonText}>Aprobă toate și execută</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 6 }} onPress={() => onReject()}>
+                            <Text style={{ color: '#94a3b8', fontSize: 12 }}>Respinge toate</Text>
                         </TouchableOpacity>
                     </View>
                 )}
@@ -309,10 +342,10 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, onA
                                         <TouchableOpacity
                                             key={ag.id}
                                             style={styles.agentOption}
-                                            onPress={() => { setSelectedAgent(`${ag.name} (${ag.model})`); setShowAgentMenu(false); }}
+                                            onPress={() => { setSelectedAgent(`${ag.name} (${ag.role})`); setShowAgentMenu(false); }}
                                         >
                                             <Text style={styles.agentOptionTitle}>{ag.name}</Text>
-                                            <Text style={styles.agentOptionSub}>{ag.model}</Text>
+                                            <Text style={styles.agentOptionSub}>{ag.role} · {ag.model}</Text>
                                         </TouchableOpacity>
                                     ))}
                                 </View>

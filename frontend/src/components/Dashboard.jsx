@@ -87,6 +87,8 @@ export default function Dashboard({ route, navigation }) {
     const [isDraftChat, setIsDraftChat] = useState(false);
     const [messages, setMessages] = useState([]);
     const [pendingApproval, setPendingApproval] = useState(false);
+    const [pendingActions, setPendingActions] = useState([]);
+    const [isAgentRunning, setIsAgentRunning] = useState(false);
     const [executionLogs, setExecutionLogs] = useState([]);
 
     const loadChatSession = useCallback(async (chatId) => {
@@ -95,6 +97,7 @@ export default function Dashboard({ route, navigation }) {
             setIsDraftChat(false);
             setMessages([]);
             setPendingApproval(false);
+            setPendingActions([]);
             setExecutionLogs([]);
             return;
         }
@@ -110,6 +113,7 @@ export default function Dashboard({ route, navigation }) {
                 setMessages([]);
             }
             setPendingApproval(Boolean(data?.requiresApproval));
+            setPendingActions(Array.isArray(data?.pendingActions) ? data.pendingActions : []);
 
             const logs = await api.getLogs(chatId);
             setExecutionLogs(Array.isArray(logs) ? logs : []);
@@ -141,6 +145,7 @@ export default function Dashboard({ route, navigation }) {
             setCurrentChatId(null);
             setMessages([]);
             setPendingApproval(false);
+            setPendingActions([]);
             setExecutionLogs([]);
             return;
         }
@@ -148,6 +153,7 @@ export default function Dashboard({ route, navigation }) {
         setIsDraftChat(true);
         setMessages([]);
         setPendingApproval(false);
+        setPendingActions([]);
         setExecutionLogs([]);
     };
 
@@ -176,17 +182,18 @@ export default function Dashboard({ route, navigation }) {
             const userMsg = { sender: 'user', text: cleanText, file: normalizedFile, agent };
             setMessages(prev => [...prev, userMsg]);
 
+            setIsAgentRunning(Boolean(cleanText));
             const response = await api.sendMessage(activeId, cleanText, normalizedFile);
+            setIsAgentRunning(false);
 
-            if (!normalizedFile && response?.reply) {
+            if (response?.reply) {
                 setMessages(prev => [
                     ...prev,
                     { sender: 'assistant', text: response.reply, file: null }
                 ]);
-                setPendingApproval(Boolean(response?.requiresApproval));
-            } else {
-                setPendingApproval(false);
             }
+            setPendingApproval(Boolean(response?.requiresApproval));
+            setPendingActions(Array.isArray(response?.pendingActions) ? response.pendingActions : []);
 
             if (response?.newTitle) {
                 setChatHistory(prev => prev.map(chat =>
@@ -198,23 +205,35 @@ export default function Dashboard({ route, navigation }) {
             setExecutionLogs(Array.isArray(logs) ? logs : []);
 
         } catch (err) {
+            setIsAgentRunning(false);
             console.error("Eroare trimitere mesaj:", err);
         }
     };
 
-    const handleApprove = async () => {
+    const handleApprovalDecision = async (decision, approvalId = null) => {
         if (!currentChatId) return;
         try {
-            const response = await api.approveAction(currentChatId);
-            setPendingApproval(false);
-            setMessages(prev => [
-                ...prev,
-                { sender: 'assistant', text: response.message, file: null }
-            ]);
+            const response = decision === 'approve'
+                ? await api.approveAction(currentChatId, approvalId)
+                : await api.rejectAction(currentChatId, approvalId);
+            const remaining = Array.isArray(response?.pendingActions) ? response.pendingActions : [];
+            setPendingActions(remaining);
+            setPendingApproval(remaining.length > 0);
+            if (response?.message) {
+                setMessages(prev => [
+                    ...prev,
+                    { sender: 'assistant', text: response.message, file: null }
+                ]);
+            }
+            const logs = await api.getLogs(currentChatId);
+            setExecutionLogs(Array.isArray(logs) ? logs : []);
         } catch (err) {
             console.error("Eroare aprobare:", err);
         }
     };
+
+    const handleApprove = (approvalId = null) => handleApprovalDecision('approve', approvalId);
+    const handleReject = (approvalId = null) => handleApprovalDecision('reject', approvalId);
 
     const handleLogout = () => {
         try {
@@ -269,7 +288,10 @@ export default function Dashboard({ route, navigation }) {
                         messages={messages}
                         onSendMessage={handleSendMessage}
                         pendingApproval={pendingApproval}
+                        pendingActions={pendingActions}
+                        isAgentRunning={isAgentRunning}
                         onApprove={handleApprove}
+                        onReject={handleReject}
                     />
                 )}
 

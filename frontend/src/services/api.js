@@ -39,8 +39,17 @@ export const api = {
         return res.json();
     },
 
-    async approveAction(chatId) {
-        const res = await fetch(`${API_URL}/chats/${chatId}/approve`, {
+    async approveAction(chatId, approvalId = null) {
+        const query = approvalId ? `?approval_id=${approvalId}` : '';
+        const res = await fetch(`${API_URL}/chats/${chatId}/approve${query}`, {
+            method: 'POST'
+        });
+        return res.json();
+    },
+
+    async rejectAction(chatId, approvalId = null) {
+        const query = approvalId ? `?approval_id=${approvalId}` : '';
+        const res = await fetch(`${API_URL}/chats/${chatId}/reject${query}`, {
             method: 'POST'
         });
         return res.json();
