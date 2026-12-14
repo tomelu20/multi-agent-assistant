@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AgentAvatar, { resolveAgentId } from './AgentAvatar';
 
 export default function ChatArea({ messages, onSendMessage, pendingApproval, pendingActions = [], isAgentRunning = false, onApprove, onReject }) {
     const [inputText, setInputText] = useState('');
@@ -15,10 +16,13 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
 
     const agentsList = [
         // Doar Chronos este implementat momentan; Maestro și Scribe urmează.
-        { id: 'calendar', name: 'Chronos', role: 'Calendar', model: 'Claude Opus 5.5' },
-        { id: 'planner', name: 'Maestro', role: 'Planner', model: 'în curând' },
-        { id: 'task', name: 'Scribe', role: 'Tasks & Notes', model: 'în curând' },
+        { id: 'calendar', name: 'Chronos', role: 'Calendar', model: 'Claude Opus 5.5', available: true },
+        { id: 'planner', name: 'Maestro', role: 'Planner', model: 'în curând', available: false },
+        { id: 'task', name: 'Scribe', role: 'Tasks & Notes', model: 'în curând', available: false },
     ];
+    const selectedAgentId = resolveAgentId(selectedAgent);
+    const activeAgent = agentsList.find((ag) => ag.id === selectedAgentId) || agentsList[0];
+    const selectAgent = (ag) => setSelectedAgent(`${ag.name} (${ag.role})`);
 
     const driveSampleFiles = [
         { name: 'Plan_Licenta.docx', ext: 'DOCX' },
@@ -149,6 +153,28 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                 />
             )}
 
+            <View style={styles.agentHeader}>
+                <View style={styles.agentHeaderMain}>
+                    <AgentAvatar agent={activeAgent.id} size={44} active />
+                    <View style={{ gap: 2 }}>
+                        <Text style={styles.agentHeaderName}>{activeAgent.name}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <View style={[styles.statusDot, { backgroundColor: isAgentRunning ? '#f59e0b' : activeAgent.available ? '#22c55e' : '#64748b' }]} />
+                            <Text style={styles.agentHeaderSub}>
+                                {activeAgent.role} · {isAgentRunning ? 'lucrează...' : activeAgent.available ? 'online' : 'în curând'}
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+                <View style={styles.agentHeaderCrew}>
+                    {agentsList.map((ag) => (
+                        <TouchableOpacity key={ag.id} onPress={() => selectAgent(ag)} title={`${ag.name} (${ag.role})`}>
+                            <AgentAvatar agent={ag.id} size={32} active={ag.id === activeAgent.id} dimmed={!ag.available} />
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            </View>
+
             <ScrollView contentContainerStyle={styles.messagesScroll} showsVerticalScrollIndicator={false}>
                 {messages.length === 0 ? (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 12, paddingTop: 80 }}>
@@ -170,7 +196,7 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                             <View key={index} style={[styles.messageRow, msg.sender === 'user' ? styles.userRow : styles.assistantRow]}>
                                 {msg.sender !== 'user' && (
                                     <View style={styles.avatarAgent}>
-                                        <Ionicons name="sparkles" size={14} color="#818cf8" />
+                                        <AgentAvatar agent={msg.agent || 'calendar'} size={30} />
                                     </View>
                                 )}
                                 <View style={[styles.messageBubble, msg.sender === 'user' ? styles.userBubble : styles.assistantBubble]}>
@@ -197,7 +223,7 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                 {isAgentRunning && (
                     <View style={[styles.messageRow, styles.assistantRow]}>
                         <View style={styles.avatarAgent}>
-                            <Ionicons name="calendar-outline" size={14} color="#818cf8" />
+                            <AgentAvatar agent="calendar" size={30} active />
                         </View>
                         <View style={[styles.messageBubble, styles.assistantBubble]}>
                             <Text style={styles.messageText}>Chronos verifică calendarul...</Text>
@@ -331,7 +357,7 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                                     setShowDriveModal(false);
                                 }}
                             >
-                                <Ionicons name="hardware-chip-outline" size={14} color="#818cf8" />
+                                <AgentAvatar agent={activeAgent.id} size={20} />
                                 <Text style={styles.agentSelectorText}>{selectedAgent}</Text>
                                 <Ionicons name="chevron-down" size={12} color="#94a3b8" />
                             </TouchableOpacity>
@@ -342,10 +368,13 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                                         <TouchableOpacity
                                             key={ag.id}
                                             style={styles.agentOption}
-                                            onPress={() => { setSelectedAgent(`${ag.name} (${ag.role})`); setShowAgentMenu(false); }}
+                                            onPress={() => { selectAgent(ag); setShowAgentMenu(false); }}
                                         >
-                                            <Text style={styles.agentOptionTitle}>{ag.name}</Text>
-                                            <Text style={styles.agentOptionSub}>{ag.role} · {ag.model}</Text>
+                                            <AgentAvatar agent={ag.id} size={30} active={ag.id === activeAgent.id} dimmed={!ag.available} />
+                                            <View style={{ gap: 1 }}>
+                                                <Text style={styles.agentOptionTitle}>{ag.name}</Text>
+                                                <Text style={styles.agentOptionSub}>{ag.role} · {ag.model}</Text>
+                                            </View>
                                         </TouchableOpacity>
                                     ))}
                                 </View>
@@ -381,7 +410,13 @@ const styles = StyleSheet.create({
     messageRow: { flexDirection: 'row', gap: 12, maxWidth: '80%' },
     userRow: { alignSelf: 'flex-end' },
     assistantRow: { alignSelf: 'flex-start' },
-    avatarAgent: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(99, 102, 241, 0.15)', borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.3)', justifyContent: 'center', alignItems: 'center', marginTop: 4 },
+    avatarAgent: { marginTop: 2 },
+    agentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#1e2a4a', backgroundColor: '#0b1226', zIndex: 10 },
+    agentHeaderMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    agentHeaderName: { fontSize: 15, fontWeight: '700', color: '#f8fafc' },
+    agentHeaderSub: { fontSize: 12, color: '#94a3b8' },
+    agentHeaderCrew: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    statusDot: { width: 7, height: 7, borderRadius: 4 },
     messageBubble: { padding: 12, borderRadius: 16, gap: 8 },
     userBubble: { backgroundColor: '#4f46e5', borderBottomRightRadius: 4 },
     assistantBubble: { backgroundColor: '#111a33', borderWidth: 1, borderColor: '#1e2a4a', borderBottomLeftRadius: 4 },
@@ -413,7 +448,7 @@ const styles = StyleSheet.create({
     agentSelectorBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: 'rgba(99, 102, 241, 0.1)', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.3)' },
     agentSelectorText: { fontSize: 12, color: '#818cf8', fontWeight: '600' },
     agentDropdown: { position: 'absolute', bottom: 44, left: 0, width: 240, backgroundColor: '#111a33', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 12, padding: 6, zIndex: 200 },
-    agentOption: { padding: 10, borderRadius: 8 },
+    agentOption: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8 },
     agentOptionTitle: { fontSize: 13, fontWeight: '600', color: '#f8fafc' },
     agentOptionSub: { fontSize: 11, color: '#64748b' },
     micBtn: { width: 34, height: 34, borderRadius: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.03)' },

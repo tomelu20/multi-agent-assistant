@@ -1,11 +1,11 @@
 """Numele agenților din sistem (folosite în loguri, pași de planificare și UI)."""
 
 # descompune cererea în pași și îi atribuie agenților (neimplementat încă).
-PLANNER_AGENT = "Planner"
+PLANNER_AGENT = "Maestro"
 # citește evenimente, găsește intervale libere, propune evenimente.
-CALENDAR_AGENT = "Scheduler"
+CALENDAR_AGENT = "Chronos"
 # Agentul de task-uri și notițe (neimplementat încă).
-TASK_AGENT = "TaskExtractor"
+TASK_AGENT = "Scribe"
 
 # Poarta de aprobare umană (logică deterministă, nu un LLM).
 APPROVAL_GATE = "Human Approval Gate"
