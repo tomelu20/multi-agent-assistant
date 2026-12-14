@@ -109,6 +109,7 @@ CREATE TABLE dbo.user_memories (
     is_deleted BIT NOT NULL DEFAULT 0,
     created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    expires_at DATETIME2 NULL,
     CONSTRAINT FK_UserMemories_Users  FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE CASCADE
 );
 GO

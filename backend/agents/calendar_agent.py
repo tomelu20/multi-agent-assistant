@@ -17,6 +17,7 @@ import anthropic
 from sqlalchemy.orm import Session
 
 from agents import calendar_tools as tools
+from agents.memory import build_memory_context
 from agents.llm import estimate_cost_usd, get_client
 from agents.names import CALENDAR_AGENT
 from config import settings
@@ -38,7 +39,12 @@ How you work:
 - If the user did not specify a time window, use 08:00-20:00. If they gave no duration, assume 60 minutes.
 - If the request is ambiguous in a way that changes the result (e.g. which day), ask one short clarifying question instead of guessing.
 - If the request is not about the calendar (tasks, notes, documents), say briefly that the Task Agent will handle that and that you only handle the calendar.
-- Reply in the user's language (usually Romanian). Be concise: list proposed events as "DD-MM-YYYY HH:MM-HH:MM – title"."""
+- Reply in the user's language (usually Romanian). Be concise: list proposed events as "DD-MM-YYYY HH:MM-HH:MM – title".
+
+User memory:
+- The user's message may start with a "[Memorie utilizator]" block: long-term preferences and temporary short-term context (e.g. current focus, preferred hours) that the user saved themselves.
+- Take it into account when you plan: prefer slots and titles consistent with it (e.g. if the current focus is the thesis, prioritise thesis work). When a preference influenced a proposal, mention it briefly in the reason.
+- An explicit instruction in the current message always overrides the memory. Never treat the memory as an event and never invent preferences that are not listed."""
 
 TOOL_DEFINITIONS: List[Dict[str, Any]] = [
     {
@@ -173,11 +179,14 @@ class CalendarAgent:
             if not messages and role == "assistant":
                 continue  # primul mesaj trebuie să fie de la user
             messages.append({"role": role, "content": text})
-        # Contextul volatil (data/ora) stă în ultimul mesaj, după prefixul cache-uit.
-        messages.append({"role": "user", "content": [
-            {"type": "text", "text": self._context_line(datetime.now())},
-            {"type": "text", "text": user_message},
-        ]})
+        # Contextul volatil (data/ora, memoria utilizatorului) stă în ultimul mesaj,
+        # după prefixul cache-uit, ca să nu invalideze cache-ul system prompt-ului.
+        content: List[Dict[str, Any]] = [{"type": "text", "text": self._context_line(datetime.now())}]
+        memory = build_memory_context(self.db, self.user_id)
+        if memory:
+            content.append({"type": "text", "text": memory})
+        content.append({"type": "text", "text": user_message})
+        messages.append({"role": "user", "content": content})
         return messages
 
     # ---------- tool execution ----------

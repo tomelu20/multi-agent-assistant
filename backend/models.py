@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, Boolean, Text, DateTime, ForeignKey, func
+from sqlalchemy import Column, Integer, Unicode, UnicodeText, Float, Boolean, DateTime, ForeignKey, func
 from sqlalchemy.dialects.mssql import UNIQUEIDENTIFIER
 from sqlalchemy.orm import relationship
 from database import Base
@@ -9,11 +9,11 @@ class User(Base):
     __tablename__ = 'users'
 
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
-    name = Column(String(100), nullable=False)
-    surname = Column(String(100), nullable=False)
-    email = Column(String(100), nullable=False)
-    phone_number = Column(String(100), nullable=False)
-    password_hash = Column(String(100), nullable=False)
+    name = Column(Unicode(100), nullable=False)
+    surname = Column(Unicode(100), nullable=False)
+    email = Column(Unicode(100), nullable=False)
+    phone_number = Column(Unicode(100), nullable=False)
+    password_hash = Column(Unicode(100), nullable=False)
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
     updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
 
@@ -25,8 +25,8 @@ class Workflow(Base):
 
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     user_id = Column(UNIQUEIDENTIFIER, ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
-    raw_request = Column(Text, nullable=False)
-    status = Column(String(100), nullable=False, default='pending')
+    raw_request = Column(UnicodeText, nullable=False)
+    status = Column(Unicode(100), nullable=False, default='pending')
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
     updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
 
@@ -41,9 +41,9 @@ class PlannerStep(Base):
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     workflow_id = Column(UNIQUEIDENTIFIER, ForeignKey('workflows.id', ondelete="CASCADE"), nullable=False)
     step_number = Column(Integer, nullable=False)
-    description = Column(Text, nullable=False)
-    assigned_role = Column(String(50), nullable=False)
-    status = Column(String(50), nullable=False, default='pending')
+    description = Column(UnicodeText, nullable=False)
+    assigned_role = Column(Unicode(50), nullable=False)
+    status = Column(Unicode(50), nullable=False, default='pending')
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
 
     workflow = relationship("Workflow", back_populates="planner_steps")
@@ -55,10 +55,10 @@ class ExecutionLog(Base):
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     workflow_id = Column(UNIQUEIDENTIFIER, ForeignKey("workflows.id", ondelete="CASCADE"), nullable=False)
     step_id = Column(UNIQUEIDENTIFIER, ForeignKey("planner_steps.id", ondelete="NO ACTION"), nullable=True)
-    agent_name = Column(String(50), nullable=False)
-    tool_name = Column(String(100), nullable=False)
-    input_payload = Column(Text, nullable=True)
-    output_payload = Column(Text, nullable=True)
+    agent_name = Column(Unicode(50), nullable=False)
+    tool_name = Column(Unicode(100), nullable=False)
+    input_payload = Column(UnicodeText, nullable=True)
+    output_payload = Column(UnicodeText, nullable=True)
     latency_ms = Column(Integer, nullable=True)
     approx_cost = Column(Float, nullable=True)
     success = Column(Boolean, nullable=False, default=True)
@@ -72,9 +72,9 @@ class UserApproval(Base):
 
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     workflow_id = Column(UNIQUEIDENTIFIER, ForeignKey('workflows.id', ondelete="CASCADE"), nullable=False)
-    action_type = Column(String(100), nullable=False)
-    action_payload = Column(Text, nullable=False)
-    status = Column(String(100), nullable=False, default='pending_approval')
+    action_type = Column(Unicode(100), nullable=False)
+    action_payload = Column(UnicodeText, nullable=False)
+    status = Column(Unicode(100), nullable=False, default='pending_approval')
     decided_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
 
@@ -86,10 +86,10 @@ class CalendarEvent(Base):
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     user_id = Column(UNIQUEIDENTIFIER, ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
     workflow_id = Column(UNIQUEIDENTIFIER, ForeignKey('workflows.id', ondelete="SET NULL"), nullable=True)
-    title = Column(String(200), nullable=False)
-    event_date = Column(String(10), nullable=False)  # Format DD-MM-YYYY
-    event_time = Column(String(20), nullable=False)  # Format HH:MM sau All Day
-    event_end_time = Column(String(5), nullable=True)
+    title = Column(Unicode(200), nullable=False)
+    event_date = Column(Unicode(10), nullable=False)  # Format DD-MM-YYYY
+    event_time = Column(Unicode(20), nullable=False)  # Format HH:MM sau All Day
+    event_end_time = Column(Unicode(5), nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
     updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
 
@@ -101,11 +101,12 @@ class UserMemory(Base):
 
     id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
     user_id = Column(UNIQUEIDENTIFIER, ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
-    memory_type = Column(String(50), nullable=False)
-    key = Column("KEY", String(100), nullable=False)
-    value = Column(Text, nullable=False)
+    memory_type = Column(Unicode(50), nullable=False)
+    key = Column("KEY", Unicode(100), nullable=False)
+    value = Column(UnicodeText, nullable=False)
     is_deleted = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
     updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
+    expires_at = Column(DateTime, nullable=True)  # NULL = nu expiră (memoria pe termen lung)
 
     user = relationship("User", back_populates="memories")

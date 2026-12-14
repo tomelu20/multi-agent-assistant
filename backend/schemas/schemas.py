@@ -95,6 +95,8 @@ class UserMemoryCreate(BaseModel):
     memory_type: str
     key: str = Field(..., alias="KEY")
     value: str
+    # Doar pentru short_term: după câte zile expiră (implicit SHORT_TERM_MEMORY_DAYS).
+    expires_in_days: Optional[int] = Field(default=None, ge=1, le=365)
 
     class Config:
         populate_by_name = True
@@ -109,6 +111,7 @@ class UserMemoryResponse(BaseModel):
     is_deleted: bool
     created_at: datetime
     updated_at: datetime
+    expires_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True

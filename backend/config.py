@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     CLAUDE_MODEL: str = "claude-opus-5-5"
     CALENDAR_AGENT_EFFORT: str = "medium"  # low | medium | high | xhigh | max
 
+    # Memoria pe termen scurt expiră automat după acest număr de zile (dacă nu se alege altă durată).
+    SHORT_TERM_MEMORY_DAYS: int = 7
+
     model_config = SettingsConfigDict(
         env_file = ".env",
         env_file_encoding = "utf-8",

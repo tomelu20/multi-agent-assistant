@@ -111,13 +111,13 @@ export const api = {
         return data;
     },
 
-    async saveMemory(accessToken, { memory_type, KEY, value }) {
+    async saveMemory(accessToken, { memory_type, KEY, value, expires_in_days = null }) {
         const res = await fetch(`${API_URL}/memories/`, {
             method: 'POST',
             headers: buildAuthHeaders(accessToken, {
                 'Content-Type': 'application/json',
             }),
-            body: JSON.stringify({ memory_type, KEY, value }),
+            body: JSON.stringify({ memory_type, KEY, value, expires_in_days }),
         });
         const data = await res.json();
         if (!res.ok) {

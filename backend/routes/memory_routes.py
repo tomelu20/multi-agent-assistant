@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 
+from agents.memory import SYSTEM_SETTING_KEYS, active_memories_query, short_term_expiry
 from config import settings
 from database import get_db
 from models import User, UserMemory
@@ -56,10 +57,8 @@ def get_user_memories(
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user),
 ):
-    query = db.query(UserMemory).filter(
-        UserMemory.user_id == current_user.id,
-        UserMemory.is_deleted == False,
-        )
+    # Intrările pe termen scurt expirate nu mai sunt returnate.
+    query = active_memories_query(db, current_user.id)
 
     if memory_type in ("long_term", "short_term"):
         query = query.filter(UserMemory.memory_type == memory_type)
@@ -86,6 +85,16 @@ def create_or_upsert_memory(
             detail="Cheia și valoarea nu pot fi goale.",
         )
 
+    if payload.memory_type == "short_term" and normalized_key in SYSTEM_SETTING_KEYS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Setările de sistem se salvează doar în memoria pe termen lung.",
+        )
+
+    # Memoria pe termen lung nu expiră; cea pe termen scurt primește o dată de expirare
+    # (reînnoită la fiecare actualizare a aceleiași chei).
+    expires_at = short_term_expiry(payload.expires_in_days) if payload.memory_type == "short_term" else None
+
     existing_memory = (
         db.query(UserMemory)
         .filter(
@@ -99,6 +108,7 @@ def create_or_upsert_memory(
 
     if existing_memory:
         existing_memory.value = payload.value.strip()
+        existing_memory.expires_at = expires_at
         existing_memory.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(existing_memory)
@@ -110,6 +120,7 @@ def create_or_upsert_memory(
         key=normalized_key,
         value=payload.value.strip(),
         is_deleted=False,
+        expires_at=expires_at,
     )
     db.add(new_memory)
     db.commit()

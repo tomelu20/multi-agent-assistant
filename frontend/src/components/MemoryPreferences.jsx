@@ -8,6 +8,22 @@ const SYSTEM_SETTING_KEYS = {
     REQUIRE_APPROVAL: 'require_write_approval',
 };
 
+// Durata după care expiră automat o intrare din memoria pe termen scurt.
+const SHORT_TERM_DURATIONS = [1, 3, 7, 14, 30];
+const DEFAULT_SHORT_TERM_DAYS = 7;
+
+const formatExpiry = (isoString) => {
+    if (!isoString) return null;
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return null;
+    const msLeft = date.getTime() - Date.now();
+    const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+    const when = date.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (msLeft <= 0) return `Expirat (${when})`;
+    if (daysLeft <= 1) return `Expiră în mai puțin de o zi (${when})`;
+    return `Expiră în ${daysLeft} zile (${when})`;
+};
+
 const formatDate = (isoString) => {
     if (!isoString) return 'Necunoscut';
     const date = new Date(isoString);
@@ -33,6 +49,7 @@ export default function MemoryPreferences({ accessToken = null }) {
     const [newType, setNewType] = useState('long_term');
     const [newKey, setNewKey] = useState('');
     const [newValue, setNewValue] = useState('');
+    const [newDurationDays, setNewDurationDays] = useState(DEFAULT_SHORT_TERM_DAYS);
 
     const fetchMemories = useCallback(async () => {
         if (!accessToken) {
@@ -85,7 +102,7 @@ export default function MemoryPreferences({ accessToken = null }) {
 
         try {
             const saved = await api.saveMemory(accessToken, {
-                memory_type: newType,
+                memory_type: 'long_term',
                 KEY: key,
                 value: String(nextValue),
             });
@@ -111,6 +128,7 @@ export default function MemoryPreferences({ accessToken = null }) {
                 memory_type: newType,
                 KEY: newKey.trim().toLowerCase().replace(/\s+/g, '_'),
                 value: newValue.trim(),
+                expires_in_days: newType === 'short_term' ? newDurationDays : null,
             });
 
             setMemories(prev => {
@@ -177,7 +195,7 @@ export default function MemoryPreferences({ accessToken = null }) {
                             onValueChange={(val) =>
                                 handleToggleSystemPreference(SYSTEM_SETTING_KEYS.USE_MEMORY, val, setUseMemoryInPlanner)
                             }
-                            trackColor={{ false: '#1e293b', true: '#4f46e5' }}
+                            trackColor={{ false: '#1e2a4a', true: '#4f46e5' }}
                             thumbColor="#f8fafc"
                         />
                     </View>
@@ -192,7 +210,7 @@ export default function MemoryPreferences({ accessToken = null }) {
                             onValueChange={(val) =>
                                 handleToggleSystemPreference(SYSTEM_SETTING_KEYS.REQUIRE_APPROVAL, val, setRequireWriteApproval)
                             }
-                            trackColor={{ false: '#1e293b', true: '#10b981' }}
+                            trackColor={{ false: '#1e2a4a', true: '#10b981' }}
                             thumbColor="#f8fafc"
                         />
                     </View>
@@ -226,6 +244,22 @@ export default function MemoryPreferences({ accessToken = null }) {
                             <Text style={[styles.typeBtnText, newType === 'short_term' && styles.typeBtnTextActive]}>Short-Term</Text>
                         </TouchableOpacity>
                     </View>
+
+                    {newType === 'short_term' && (
+                        <View style={styles.typeSwitch}>
+                            {SHORT_TERM_DURATIONS.map(days => (
+                                <TouchableOpacity
+                                    key={days}
+                                    style={[styles.typeBtn, newDurationDays === days && styles.durationBtnActive]}
+                                    onPress={() => setNewDurationDays(days)}
+                                >
+                                    <Text style={[styles.typeBtnText, newDurationDays === days && styles.typeBtnTextActive]}>
+                                        {days === 1 ? '1 zi' : `${days} zile`}
+                                    </Text>
+                                </TouchableOpacity>
+                            ))}
+                        </View>
+                    )}
 
                     <TextInput
                         style={[styles.input, { width: 200 }]}
@@ -271,7 +305,7 @@ export default function MemoryPreferences({ accessToken = null }) {
                                 <Ionicons name="server-outline" size={16} color="#818cf8" />
                                 <Text style={styles.colTitle}>Memorie pe Termen Lung ({longTermMemories.length})</Text>
                             </View>
-                            <Text style={styles.colBadge}>Persistentă SQL</Text>
+                            <Text style={styles.colBadge}>Nu expiră</Text>
                         </View>
 
                         <ScrollView contentContainerStyle={styles.cardsList} showsVerticalScrollIndicator={false}>
@@ -321,6 +355,12 @@ export default function MemoryPreferences({ accessToken = null }) {
                                         </View>
                                         <Text style={styles.memValue}>{item.value}</Text>
                                         <Text style={styles.memDate}>Actualizat: {formatDate(item.updated_at)}</Text>
+                                        {item.expires_at && (
+                                            <View style={styles.expiryRow}>
+                                                <Ionicons name="time-outline" size={11} color="#34d399" />
+                                                <Text style={styles.expiryText}>{formatExpiry(item.expires_at)}</Text>
+                                            </View>
+                                        )}
                                     </View>
                                 ))
                             )}
@@ -333,12 +373,12 @@ export default function MemoryPreferences({ accessToken = null }) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 24, backgroundColor: '#030712', gap: 16 },
-    topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0b0f19', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', flexWrap: 'wrap', gap: 12 },
+    container: { flex: 1, padding: 24, backgroundColor: '#0b1226', gap: 16 },
+    topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#111a33', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', flexWrap: 'wrap', gap: 12 },
     pageTitle: { fontSize: 19, fontWeight: '700', color: '#f8fafc' },
     pageSub: { fontSize: 13, color: '#94a3b8', marginTop: 4, maxWidth: 560 },
     togglesGroup: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-    switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
+    switchCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
     switchTitle: { fontSize: 12, fontWeight: '700', color: '#f8fafc' },
     switchSub: { fontSize: 10, color: '#94a3b8' },
 
@@ -346,15 +386,15 @@ const styles = StyleSheet.create({
     errorText: { flex: 1, color: '#fca5a5', fontSize: 12 },
     retryText: { color: '#f87171', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
 
-    addCard: { backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 14, gap: 10 },
+    addCard: { backgroundColor: '#111a33', borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', padding: 14, gap: 10 },
     sectionLabel: { fontSize: 11, fontWeight: '700', color: '#64748b', letterSpacing: 0.7 },
     formRow: { flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
-    typeSwitch: { flexDirection: 'row', backgroundColor: '#030712', borderRadius: 10, padding: 3, borderWidth: 1, borderColor: '#1e293b' },
+    typeSwitch: { flexDirection: 'row', backgroundColor: '#0b1226', borderRadius: 10, padding: 3, borderWidth: 1, borderColor: '#1e2a4a' },
     typeBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 7 },
     typeBtnActive: { backgroundColor: '#4f46e5' },
     typeBtnText: { fontSize: 12, color: '#94a3b8', fontWeight: '500' },
     typeBtnTextActive: { color: '#fff', fontWeight: '600' },
-    input: { height: 38, backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 10, paddingHorizontal: 12, color: '#f8fafc', fontSize: 13 },
+    input: { height: 38, backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 10, paddingHorizontal: 12, color: '#f8fafc', fontSize: 13 },
     saveBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#4f46e5', height: 38, paddingHorizontal: 14, borderRadius: 10 },
     saveBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 
@@ -362,19 +402,22 @@ const styles = StyleSheet.create({
     loadingText: { color: '#94a3b8', fontSize: 13 },
 
     columnsSplit: { flex: 1, flexDirection: 'row', gap: 16 },
-    memoryColumn: { flex: 1, backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 16, gap: 12 },
-    colHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#1e293b', paddingBottom: 10 },
+    memoryColumn: { flex: 1, backgroundColor: '#111a33', borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', padding: 16, gap: 12 },
+    colHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#1e2a4a', paddingBottom: 10 },
     colTitle: { fontSize: 14, fontWeight: '700', color: '#f8fafc' },
     colBadge: { fontSize: 10, color: '#818cf8', backgroundColor: 'rgba(99, 102, 241, 0.12)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, fontWeight: '600' },
     clearBtn: { backgroundColor: 'rgba(239, 68, 68, 0.12)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
     clearBtnText: { fontSize: 11, color: '#f87171', fontWeight: '600' },
 
     cardsList: { gap: 10 },
-    memCard: { backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 12, padding: 12, gap: 6 },
+    memCard: { backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 12, padding: 12, gap: 6 },
     memTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     memKey: { fontSize: 12, fontWeight: '700', color: '#818cf8', fontFamily: 'monospace' },
     deleteBtn: { padding: 4 },
     memValue: { fontSize: 13, color: '#e2e8f0', lineHeight: 19 },
     memDate: { fontSize: 10, color: '#64748b' },
+    expiryRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    expiryText: { fontSize: 10, color: '#34d399', fontWeight: '600' },
+    durationBtnActive: { backgroundColor: '#059669' },
     emptyText: { fontSize: 12, color: '#64748b', fontStyle: 'italic' },
 });

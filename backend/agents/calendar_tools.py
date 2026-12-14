@@ -1,8 +1,5 @@
 """Stratul de unelte (tool layer) pentru Calendar Agent.
 
-Logică deterministă, testabilă unitar, fără LLM. Agentul doar decide CE unealtă
-apelează; calculul intervalelor libere și al conflictelor se face aici, în Python.
-
 Singura unealtă de "scriere" (propose_event) NU creează evenimentul: creează o
 cerere de aprobare (UserApproval). Evenimentul se scrie abia în
 `execute_calendar_approval`, după ce utilizatorul apasă "Aprobă".

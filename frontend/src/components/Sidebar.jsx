@@ -145,8 +145,8 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
 }
 
 const styles = StyleSheet.create({
-    collapsedContainer: { width: 64, backgroundColor: '#0b0f19', borderRightWidth: 1, borderRightColor: '#1e293b', alignItems: 'center', paddingVertical: 16, gap: 16 },
-    expandedContainer: { width: 280, backgroundColor: '#0b0f19', borderRightWidth: 1, borderRightColor: '#1e293b', padding: 14, display: 'flex', flexDirection: 'column' },
+    collapsedContainer: { width: 64, backgroundColor: '#111a33', borderRightWidth: 1, borderRightColor: '#1e2a4a', alignItems: 'center', paddingVertical: 16, gap: 16 },
+    expandedContainer: { width: 280, backgroundColor: '#111a33', borderRightWidth: 1, borderRightColor: '#1e2a4a', padding: 14, display: 'flex', flexDirection: 'column' },
     mobileOverlay: { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 160, height: '100%', shadowColor: '#000', shadowOpacity: 0.8, shadowRadius: 20 },
     sidebarHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
     brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     iconButton: { width: 36, height: 36, borderRadius: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.03)' },
     newChatBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(99, 102, 241, 0.1)', borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.3)', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 14 },
     newChatText: { fontSize: 13, fontWeight: '600', color: '#818cf8' },
-    searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 10, paddingHorizontal: 10, height: 38, marginBottom: 16, gap: 8 },
+    searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 10, paddingHorizontal: 10, height: 38, marginBottom: 16, gap: 8 },
     searchInput: { flex: 1, color: '#f8fafc', fontSize: 13 },
     navSection: { gap: 4, marginBottom: 16 },
     sectionHeaderTitle: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 6, marginLeft: 4 },
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     navItemTextActive: { color: '#f8fafc', fontWeight: '600' },
     historyList: { gap: 4 },
     historyItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8 },
-    historyItemActive: { backgroundColor: '#1e293b' },
+    historyItemActive: { backgroundColor: '#1e2a4a' },
     historyText: { fontSize: 12, color: '#94a3b8' },
     historyTextActive: { color: '#f8fafc', fontWeight: '600' }
 });

@@ -1,15 +1,11 @@
-"""Numele agenților din sistem (folosite în loguri, pași de planificare și UI).
+"""Numele agenților din sistem (folosite în loguri, pași de planificare și UI)."""
 
-Sunt definite într-un singur loc ca să rămână consecvente între backend,
-baza de date (execution_logs.agent_name, planner_steps.assigned_role) și frontend.
-"""
-
-# Orchestratorul: descompune cererea în pași și îi atribuie agenților (neimplementat încă).
-PLANNER_AGENT = "Maestro"
-# Agentul de calendar: citește evenimente, găsește intervale libere, propune evenimente.
-CALENDAR_AGENT = "Chronos"
+# descompune cererea în pași și îi atribuie agenților (neimplementat încă).
+PLANNER_AGENT = "Planner"
+# citește evenimente, găsește intervale libere, propune evenimente.
+CALENDAR_AGENT = "Scheduler"
 # Agentul de task-uri și notițe (neimplementat încă).
-TASK_AGENT = "Scribe"
+TASK_AGENT = "TaskExtractor"
 
 # Poarta de aprobare umană (logică deterministă, nu un LLM).
 APPROVAL_GATE = "Human Approval Gate"

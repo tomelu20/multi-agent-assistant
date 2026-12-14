@@ -5,9 +5,7 @@ import anthropic
 
 from config import settings
 
-# Prețuri USD per 1M tokeni (Claude Opus 5.5). Folosite pentru formula de cost din teză:
 #   C = T_input * P_input + T_output * P_output
-# Scrierile în cache costă 1.25x prețul de input, citirile din cache 0.05x.
 MODEL_PRICING_PER_MTOK = {
     "claude-opus-5-5": {"input": 4.00, "output": 20.00},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},

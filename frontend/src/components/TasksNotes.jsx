@@ -164,7 +164,7 @@ export default function TasksNotes() {
 
                 {draftTasks.length > 0 && (
                     <TouchableOpacity style={styles.approveAllBtn} onPress={handleApproveAllDrafts}>
-                        <Ionicons name="checkmark-done-outline" size={16} color="#030712" />
+                        <Ionicons name="checkmark-done-outline" size={16} color="#0b1226" />
                         <Text style={styles.approveAllText}>Aprobă toate draft-urile ({draftTasks.length})</Text>
                     </TouchableOpacity>
                 )}
@@ -264,7 +264,7 @@ export default function TasksNotes() {
                                     {isDraft ? (
                                         <View style={styles.draftActions}>
                                             <TouchableOpacity style={styles.approveMiniBtn} onPress={() => handleApproveDraft(task.id)}>
-                                                <Ionicons name="checkmark" size={16} color="#030712" />
+                                                <Ionicons name="checkmark" size={16} color="#0b1226" />
                                                 <Text style={styles.approveMiniText}>Aprobă</Text>
                                             </TouchableOpacity>
                                             <TouchableOpacity style={styles.rejectMiniBtn} onPress={() => handleRejectDraft(task.id)}>
@@ -329,32 +329,32 @@ export default function TasksNotes() {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, padding: 24, backgroundColor: '#030712', gap: 16 },
-    topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0b0f19', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', flexWrap: 'wrap', gap: 12 },
+    container: { flex: 1, padding: 24, backgroundColor: '#0b1226', gap: 16 },
+    topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#111a33', padding: 16, borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', flexWrap: 'wrap', gap: 12 },
     pageTitle: { fontSize: 19, fontWeight: '700', color: '#f8fafc' },
     pageSub: { fontSize: 13, color: '#94a3b8', marginTop: 4 },
     approveAllBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#f59e0b', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-    approveAllText: { color: '#030712', fontSize: 12, fontWeight: '700' },
+    approveAllText: { color: '#0b1226', fontSize: 12, fontWeight: '700' },
 
     mainSplit: { flex: 1, flexDirection: 'row', gap: 16 },
-    tasksPanel: { flex: 2, backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 16, gap: 12 },
+    tasksPanel: { flex: 2, backgroundColor: '#111a33', borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', padding: 16, gap: 12 },
     addTaskRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-    taskInput: { flex: 1, height: 40, backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 10, paddingHorizontal: 12, color: '#f8fafc', fontSize: 13 },
-    prioritySelector: { flexDirection: 'row', backgroundColor: '#030712', borderRadius: 10, borderWidth: 1, borderColor: '#1e293b', padding: 3, gap: 2 },
+    taskInput: { flex: 1, height: 40, backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 10, paddingHorizontal: 12, color: '#f8fafc', fontSize: 13 },
+    prioritySelector: { flexDirection: 'row', backgroundColor: '#0b1226', borderRadius: 10, borderWidth: 1, borderColor: '#1e2a4a', padding: 3, gap: 2 },
     prioChip: { width: 28, height: 32, borderRadius: 7, justifyContent: 'center', alignItems: 'center' },
-    prioChipActive: { backgroundColor: '#1e293b' },
+    prioChipActive: { backgroundColor: '#1e2a4a' },
     prioChipText: { color: '#cbd5e1', fontSize: 12, fontWeight: '700' },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#4f46e5', height: 40, paddingHorizontal: 14, borderRadius: 10 },
     addBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 
-    tabsRow: { flexDirection: 'row', gap: 6, borderBottomWidth: 1, borderBottomColor: '#1e293b', paddingBottom: 10, flexWrap: 'wrap' },
-    tabBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#030712' },
+    tabsRow: { flexDirection: 'row', gap: 6, borderBottomWidth: 1, borderBottomColor: '#1e2a4a', paddingBottom: 10, flexWrap: 'wrap' },
+    tabBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: '#0b1226' },
     tabBtnActive: { backgroundColor: 'rgba(99, 102, 241, 0.16)', borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.4)' },
     tabText: { fontSize: 12, color: '#94a3b8', fontWeight: '500' },
     tabTextActive: { color: '#818cf8', fontWeight: '700' },
 
     tasksList: { gap: 10 },
-    taskCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 12, padding: 12 },
+    taskCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 12, padding: 12 },
     taskCardDraft: { borderColor: 'rgba(245, 158, 11, 0.45)', backgroundColor: 'rgba(245, 158, 11, 0.04)' },
     taskCardDone: { opacity: 0.6 },
     checkboxBtn: { padding: 2 },
@@ -364,25 +364,25 @@ const styles = StyleSheet.create({
     taskMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
     badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
     badgeText: { fontSize: 10, fontWeight: '700' },
-    sourceBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0b0f19', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: '#1e293b' },
+    sourceBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#111a33', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, borderWidth: 1, borderColor: '#1e2a4a' },
     sourceText: { fontSize: 11, color: '#94a3b8' },
     dueText: { fontSize: 11, color: '#64748b' },
 
     draftActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     approveMiniBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f59e0b', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
-    approveMiniText: { color: '#030712', fontSize: 11, fontWeight: '700' },
+    approveMiniText: { color: '#0b1226', fontSize: 11, fontWeight: '700' },
     rejectMiniBtn: { width: 28, height: 28, borderRadius: 8, backgroundColor: 'rgba(239, 68, 68, 0.12)', justifyContent: 'center', alignItems: 'center' },
 
-    notesPanel: { flex: 1, minWidth: 300, backgroundColor: '#0b0f19', borderRadius: 16, borderWidth: 1, borderColor: '#1e293b', padding: 16, gap: 12 },
-    extractorCard: { backgroundColor: '#030712', borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.3)', borderRadius: 12, padding: 12, gap: 8 },
+    notesPanel: { flex: 1, minWidth: 300, backgroundColor: '#111a33', borderRadius: 16, borderWidth: 1, borderColor: '#1e2a4a', padding: 16, gap: 12 },
+    extractorCard: { backgroundColor: '#0b1226', borderWidth: 1, borderColor: 'rgba(99, 102, 241, 0.3)', borderRadius: 12, padding: 12, gap: 8 },
     extractorTitle: { fontSize: 13, fontWeight: '700', color: '#f8fafc' },
     extractorSub: { fontSize: 11, color: '#94a3b8', lineHeight: 16 },
-    noteTextArea: { height: 84, backgroundColor: '#0b0f19', borderWidth: 1, borderColor: '#1e293b', borderRadius: 8, padding: 10, color: '#f8fafc', fontSize: 12, textAlignVertical: 'top' },
+    noteTextArea: { height: 84, backgroundColor: '#111a33', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 8, padding: 10, color: '#f8fafc', fontSize: 12, textAlignVertical: 'top' },
     extractBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#4f46e5', height: 36, borderRadius: 8 },
     extractBtnText: { color: '#fff', fontSize: 12, fontWeight: '600' },
 
     notesSectionTitle: { fontSize: 11, fontWeight: '700', color: '#64748b', letterSpacing: 0.7, marginTop: 4 },
-    noteCard: { backgroundColor: '#030712', borderWidth: 1, borderColor: '#1e293b', borderRadius: 12, padding: 12, gap: 6 },
+    noteCard: { backgroundColor: '#0b1226', borderWidth: 1, borderColor: '#1e2a4a', borderRadius: 12, padding: 12, gap: 6 },
     noteHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     noteTitle: { fontSize: 13, fontWeight: '600', color: '#f8fafc' },
     noteTime: { fontSize: 10, color: '#64748b' },

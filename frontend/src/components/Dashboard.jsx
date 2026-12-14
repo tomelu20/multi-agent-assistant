@@ -320,8 +320,8 @@ export default function Dashboard({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#030712' },
-    topNav: { height: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: '#1e293b', backgroundColor: '#0b0f19' },
+    container: { flex: 1, backgroundColor: '#0b1226' },
+    topNav: { height: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: '#1e2a4a', backgroundColor: '#111a33' },
     menuToggleBtn: { width: 34, height: 34, borderRadius: 8, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.03)' },
     navBrand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     navTitle: { fontSize: 15, fontWeight: '700', color: '#f8fafc' },
