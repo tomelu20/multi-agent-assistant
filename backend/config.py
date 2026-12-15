@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     CLAUDE_MODEL: str = "claude-opus-5-5"
     CALENDAR_AGENT_EFFORT: str = "medium"  # low | medium | high | xhigh | max
 
+    # Titlurile chat-urilor sunt generate cu Gemini (cheie gratuită de pe aistudio.google.com).
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_TITLE_MODEL: str = "gemini-3.1-flash-lite"
+
     # Memoria pe termen scurt expiră automat după acest număr de zile (dacă nu se alege altă durată).
     SHORT_TERM_MEMORY_DAYS: int = 7
 

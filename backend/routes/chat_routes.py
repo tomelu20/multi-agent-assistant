@@ -5,7 +5,6 @@ from uuid import UUID
 from datetime import datetime
 from pathlib import Path
 import json
-import re
 
 # Importuri absolute, corecte pentru ruterul rulat din interiorul folderului backend
 from database import get_db
@@ -13,22 +12,12 @@ from models import Workflow, UserApproval, PlannerStep, User, ExecutionLog
 from schemas.schemas import WorkflowCreate, WorkflowResponse, UserApprovalResponse
 from agents.calendar_agent import CalendarAgent
 from agents import calendar_tools
+from agents.chat_title import generate_title
 from agents.names import CALENDAR_AGENT, APPROVAL_GATE
 
 router = APIRouter(prefix="/api", tags=["Chat & Workflows"])
 
 STORE_FILE = Path(__file__).resolve().parent / "chat_history_store.json"
-
-STOPWORDS_RO = {
-    "și", "si", "sau", "dar", "însă", "insa", "că", "ca", "să", "sa", "de", "la",
-    "în", "in", "pe", "cu", "din", "pentru", "prin", "spre", "către", "catre",
-    "un", "o", "niște", "niste", "îmi", "imi", "îți", "iti", "își", "isi", "ne",
-    "vă", "va", "le", "îl", "il", "este", "sunt", "fi", "fii", "fiind",
-    "care", "ce", "cine", "unde", "când", "cand", "cum", "cât", "cat", "mai",
-    "foarte", "mult", "puțin", "putin", "te", "rog", "vreau", "doresc", "poti",
-    "poți", "fac", "faci", "face", "ajută", "ajuta", "rog", "fișier", "fisier", "atașat", "atasat"
-}
-
 
 def _load_store() -> Dict[str, Any]:
     if not STORE_FILE.exists():
@@ -70,32 +59,6 @@ def _normalize_file(raw_file: Any) -> Optional[Dict[str, Any]]:
     }
 
 
-def generate_topic_title(text: str) -> str:
-    """Generează un titlu scurt pe baza subiectului/mesajului, evitând primele cuvinte banale."""
-    cleaned = re.sub(r"[^\w\săâîșțĂÂÎȘȚ.-]", " ", text or "", flags=re.UNICODE).strip()
-    if not cleaned:
-        return "Conversație nouă"
-
-    if re.fullmatch(r"[\w\-]+\.[A-Za-z0-9]{1,8}", cleaned):
-        stem = cleaned.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").strip()
-        if stem:
-            title = stem.capitalize()
-            return title[:45] + ("..." if len(title) > 45 else "")
-
-    words = [w for w in cleaned.replace(".", " ").split() if w]
-    meaningful = [w for w in words if w.lower() not in STOPWORDS_RO and len(w) > 2]
-
-    if len(meaningful) >= 2:
-        topic_words = meaningful[:4]
-    elif len(words) > 3:
-        topic_words = words[1:4]
-    else:
-        topic_words = words
-
-    title = " ".join(topic_words).capitalize()
-    return title[:45] + ("..." if len(title) > 45 else "")
-
-
 def _has_user_activity(workflow: Workflow, store: Dict[str, Any]) -> bool:
     """Verifică dacă în chat s-a scris cel puțin un mesaj sau s-a atașat un fișier."""
     chat_key = str(workflow.id)
@@ -121,7 +84,7 @@ def _ensure_chat_record(workflow: Workflow, store: Dict[str, Any]) -> Dict[str, 
         initial_title = (
             "Chat Nou"
             if not workflow.raw_request or workflow.raw_request.strip() == "Chat Nou"
-            else generate_topic_title(workflow.raw_request)
+            else generate_title(workflow.raw_request)
         )
         initial_messages: List[Dict[str, Any]] = []
         if workflow.raw_request and workflow.raw_request.strip() not in ("", "Chat Nou"):
@@ -144,7 +107,7 @@ def _get_workflow_title(workflow: Workflow, store: Optional[Dict[str, Any]] = No
     if record.get("title"):
         return record["title"]
     if workflow.raw_request and workflow.raw_request != "Chat Nou":
-        return generate_topic_title(workflow.raw_request)
+        return generate_title(workflow.raw_request)
     return "Chat Nou"
 
 
@@ -247,7 +210,7 @@ def create_chat(user_id: Optional[UUID] = None, payload: WorkflowCreate = ..., d
     initial_title = (
         "Chat Nou"
         if not topic_source or topic_source.strip() == "Chat Nou"
-        else generate_topic_title(topic_source)
+        else generate_title(topic_source)
     )
 
     new_workflow = Workflow(
@@ -303,7 +266,7 @@ def send_message(chat_id: UUID, payload: WorkflowCreate, db: Session = Depends(g
     is_first_message = (not user_has_sent_before) and bool(topic_source)
     if is_first_message:
         workflow.raw_request = topic_source
-        generated_title = generate_topic_title(topic_source)
+        generated_title = generate_title(topic_source)
         record["title"] = generated_title
     else:
         generated_title = None
