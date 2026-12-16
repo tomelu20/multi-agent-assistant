@@ -29,6 +29,7 @@ Pe parcursul implementării, s-a pus un accent deosebit pe siguranța datelor ș
 | **Maestro** | Planner / Orchestrator – descompune cererea în pași și îi atribuie agenților | planificat |
 | **Chronos** | Calendar Agent – citește evenimente, găsește intervale libere, detectează conflicte, propune evenimente | **implementat** |
 | **Scribe** | Task Agent – extrage task-uri din notițe și documente | planificat |
+| **Hermes** | Email Agent – triază emailurile din Gmail, le rezumă, sugerează răspunsuri și acțiuni | **implementat** |
 
 Numele sunt definite centralizat în `backend/agents/names.py`. Până la implementarea lui Maestro, toate mesajele din chat sunt trimise direct către Chronos.
 
@@ -40,6 +41,34 @@ Numele sunt definite centralizat în `backend/agents/names.py`. Până la implem
 - `propose_event(title, date, start_time, end_time, reason)` – **nu scrie în calendar**: creează o înregistrare `user_approvals` cu statusul `pending_approval`.
 
 Evenimentul este scris în `calendar_events` doar la `POST /api/chats/{id}/approve` (după re-validare și o nouă verificare a conflictelor); `POST /api/chats/{id}/reject` anulează propunerea. Fiecare apel LLM și fiecare unealtă sunt salvate în `execution_logs` cu latența (`latency_ms`) și costul aproximativ (`approx_cost`).
+
+### Asistentul de Email (Hermes)
+
+**Hermes** (`backend/agents/email_agent.py`) face apeluri unice către Claude cu *structured outputs* (`output_config.format` cu schemă JSON), deci rezultatul triajului se salvează direct în baza de date: prioritate, categorie, rezumat, dacă emailul cere răspuns, termen de răspuns, 2–3 răspunsuri sugerate pe tonuri diferite și acțiuni (eveniment în calendar, task, reminder). Conținutul emailurilor este tratat ca date nesigure (protecție la *prompt injection*).
+
+Integrarea Gmail (`backend/services/gmail.py`) folosește același flux OAuth ca Google Calendar, cu scope-ul `gmail.modify` (citire, trimitere, etichete – fără ștergere definitivă). Rutele sunt în `backend/routes/email_routes.py` (`/api/emails/...`) și permit:
+
+- sincronizarea inboxului și triajul AI (`POST /api/emails/sync`) – doar tab-ul **Primary** și doar emailurile primite după conectarea contului (plus câteva zile), incremental; istoricul vechi nu este importat și nu consumă tokeni;
+- răspuns, *reply all* și *forward*, cu **To / CC / BCC**, subiect editabil, citarea mesajului original și threading corect (`In-Reply-To`, `References`, `threadId`);
+- **atașamente** proprii (base64, max. 20 MB) și, la forward, retrimiterea atașamentelor originale; descărcarea atașamentelor primite;
+- **drafturi** salvate în baza de date;
+- regenerarea răspunsului pe un ton dat și cu instrucțiuni libere („spune că pot doar după ora 12”);
+- executarea acțiunilor sugerate (evenimentul intră în calendar cu verificare de conflicte și se sincronizează cu Google Calendar).
+
+Human-in-the-Loop: agentul doar propune; emailul pleacă numai la apăsarea butonului „Trimite”. Fiecare apel LLM și fiecare trimitere sunt jurnalizate în `execution_logs` (inclusiv dacă sugestia AI a fost trimisă nemodificată – metrică utilă pentru evaluare).
+
+Pentru bazele de date existente rulați o singură dată `backend/database/migrate_email_assistant.sql`. În Google Cloud Console, adăugați scope-ul `https://www.googleapis.com/auth/gmail.modify` pe ecranul de consimțământ OAuth (în modul *Testing*, contul trebuie să fie în lista *Test users*). Variabile opționale în `backend/.env`:
+
+```
+EMAIL_AGENT_MODEL=claude-opus-5-5      # implicit CLAUDE_MODEL
+EMAIL_AGENT_EFFORT=low
+EMAIL_INITIAL_BACKFILL_DAYS=3          # la conectare se iau și ultimele N zile (0 = strict de la conectare)
+EMAIL_SYNC_QUERY=in:inbox category:primary
+EMAIL_SYNC_MAX_MESSAGES=200
+EMAIL_ANALYZE_PER_SYNC=20
+EMAIL_ANALYZE_CONCURRENCY=4
+EMAIL_MAX_ATTACHMENTS_MB=20
+```
 
 ### Configurare Claude
 

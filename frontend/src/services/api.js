@@ -142,6 +142,87 @@ export const api = {
         return data;
     },
 
+    // --- EMAIL ASSISTANT (JWT) ---
+    async _emailRequest(accessToken, path, { method = 'GET', body, fallbackError } = {}) {
+        const res = await fetch(`${API_URL}/emails${path}`, {
+            method,
+            headers: buildAuthHeaders(accessToken, body ? { 'Content-Type': 'application/json' } : {}),
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
+            throw new Error(detail || fallbackError || 'Cererea către asistentul de email a eșuat.');
+        }
+        return data;
+    },
+
+    getEmailAccount(accessToken) {
+        return api._emailRequest(accessToken, '/account');
+    },
+    connectEmailAccount(accessToken, code) {
+        return api._emailRequest(accessToken, '/account/connect', { method: 'POST', body: { code }, fallbackError: 'Gmail nu a putut fi conectat.' });
+    },
+    updateEmailAccount(accessToken, { signature }) {
+        return api._emailRequest(accessToken, '/account', { method: 'PATCH', body: { signature } });
+    },
+    disconnectEmailAccount(accessToken) {
+        return api._emailRequest(accessToken, '/account', { method: 'DELETE' });
+    },
+    syncEmails(accessToken, analyze = true) {
+        return api._emailRequest(accessToken, `/sync?analyze=${analyze}`, { method: 'POST', fallbackError: 'Sincronizarea a eșuat.' });
+    },
+    getEmails(accessToken, { filter = 'ALL', q = '', limit = 200, offset = 0 } = {}) {
+        const params = new URLSearchParams({ filter, limit: String(limit), offset: String(offset) });
+        if (q) params.set('q', q);
+        return api._emailRequest(accessToken, `?${params.toString()}`);
+    },
+    getEmailStats(accessToken) {
+        return api._emailRequest(accessToken, '/stats');
+    },
+    getEmail(accessToken, emailId) {
+        return api._emailRequest(accessToken, `/${emailId}`);
+    },
+    // changes: { status, priority, category, is_read, is_starred }
+    updateEmail(accessToken, emailId, changes) {
+        return api._emailRequest(accessToken, `/${emailId}`, { method: 'PATCH', body: changes });
+    },
+    reanalyzeEmail(accessToken, emailId) {
+        return api._emailRequest(accessToken, `/${emailId}/analyze`, { method: 'POST' });
+    },
+    generateEmailReply(accessToken, emailId, { tone = 'Formal', instructions = '', mode = 'reply' } = {}) {
+        return api._emailRequest(accessToken, `/${emailId}/replies/generate`, { method: 'POST', body: { tone, instructions, mode }, fallbackError: 'Răspunsul nu a putut fi generat.' });
+    },
+    /* compose: { mode: 'reply'|'reply_all'|'forward', to: [], cc: [], bcc: [], subject, body,
+     *            quote_original, include_original_attachments,
+     *            attachments: [{ filename, mime_type, content_base64 }],
+     *            keep_attachment_ids: [], suggestion_id, draft_id } */
+    saveEmailDraft(accessToken, emailId, compose) {
+        return api._emailRequest(accessToken, `/${emailId}/drafts`, { method: 'POST', body: compose, fallbackError: 'Draftul nu a putut fi salvat.' });
+    },
+    deleteEmailDraft(accessToken, draftId) {
+        return api._emailRequest(accessToken, `/drafts/${draftId}`, { method: 'DELETE' });
+    },
+    sendEmail(accessToken, emailId, compose) {
+        return api._emailRequest(accessToken, `/${emailId}/send`, { method: 'POST', body: compose, fallbackError: 'Emailul nu a putut fi trimis.' });
+    },
+    executeEmailAction(accessToken, emailId, actionId, overrides = null) {
+        return api._emailRequest(accessToken, `/${emailId}/actions/${actionId}/execute`, { method: 'POST', body: overrides || undefined });
+    },
+    dismissEmailAction(accessToken, emailId, actionId) {
+        return api._emailRequest(accessToken, `/${emailId}/actions/${actionId}/dismiss`, { method: 'POST' });
+    },
+    async downloadEmailAttachment(accessToken, emailId, attachmentId) {
+        const res = await fetch(`${API_URL}/emails/${emailId}/attachments/${attachmentId}`, {
+            headers: buildAuthHeaders(accessToken),
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.detail || 'Atașamentul nu a putut fi descărcat.');
+        }
+        return res.blob();
+    },
+
     // --- USER MEMORIES & PREFERENCES (JWT) ---
     async getMemories(accessToken, memoryType = null) {
         const query = memoryType ? `?memory_type=${encodeURIComponent(memoryType)}` : '';

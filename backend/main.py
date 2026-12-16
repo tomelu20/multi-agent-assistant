@@ -17,11 +17,16 @@ from routes.google_auth_routes import router as google_auth_router
 from routes.calendar_routes import router as calendar_router
 from routes.chat_routes import router as chat_router
 from routes import memory_routes
+from routes.email_routes import router as email_router, auto_sync_all_accounts
 
 scheduler = BackgroundScheduler()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.EMAIL_AUTO_SYNC_MINUTES > 0:
+        # Emailurile noi apar fără ca utilizatorul să apese ↻ (max_instances=1: nu se suprapun rulările).
+        scheduler.add_job(auto_sync_all_accounts, "interval", minutes=settings.EMAIL_AUTO_SYNC_MINUTES,
+                          id="email_auto_sync", max_instances=1, coalesce=True, replace_existing=True)
     scheduler.start()
     yield
     scheduler.shutdown()
@@ -49,6 +54,7 @@ app.include_router(google_auth_router)
 app.include_router(calendar_router)
 app.include_router(chat_router)
 app.include_router(memory_routes.router)
+app.include_router(email_router)
 
 @app.get("/")
 def root():

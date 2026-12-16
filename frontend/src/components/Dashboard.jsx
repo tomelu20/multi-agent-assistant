@@ -289,7 +289,7 @@ export default function Dashboard({ route, navigation }) {
                 )}
 
                 {activeSection === 'email' && (
-                    <EmailAssistant />
+                    <EmailAssistant accessToken={accessToken} />
                 )}
 
                 {activeSection === 'tasks' && (

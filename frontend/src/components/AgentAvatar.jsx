@@ -33,6 +33,15 @@ export const AGENT_AVATARS = {
         visor: ['#86efac', '#14532d'],
         emblem: 'pen',
     },
+    email: {
+        name: 'Hermes',
+        role: 'Email',
+        accent: '#22d3ee',
+        accentDark: '#0e7490',
+        visor: ['#a5f3fc', '#164e63'],
+        emblem: 'envelope',
+        wings: true, // aripioare pe cască – mesagerul zeilor
+    },
 };
 
 /** Găsește id-ul agentului după id, nume („Chronos”) sau eticheta din selector („Chronos (Calendar)”). */
@@ -72,16 +81,38 @@ function Emblem({ type, color }) {
                     <Line x1="46" y1="86" x2="51" y2="86" stroke={color} strokeWidth="1.3" strokeLinecap="round" />
                 </G>
             );
+        case 'envelope':
+            return (
+                <G>
+                    <Rect x="42" y="78.5" width="16" height="11" rx="1.8" fill="#0b1226" stroke={color} strokeWidth="1.5" />
+                    <Path d="M42.8 79.5 L50 85 L57.2 79.5" fill="none" stroke={color} strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+                </G>
+            );
         default:
             return null;
     }
+}
+
+/** Aripioarele lui Hermes, prinse de comunicatoarele laterale ale căștii. */
+function Wings({ color, colorDark }) {
+    const wing = 'M0 0 C-5 -3 -11 -4 -15 -2 C-11 -1 -8 0 -6 1 C-10 1 -13 2 -15 4 C-10 4 -6 3 -3 2 Z';
+    return (
+        <G>
+            <G transform="translate(21 40)">
+                <Path d={wing} fill={color} stroke={colorDark} strokeWidth="0.8" strokeLinejoin="round" />
+            </G>
+            <G transform="translate(79 40) scale(-1 1)">
+                <Path d={wing} fill={color} stroke={colorDark} strokeWidth="0.8" strokeLinejoin="round" />
+            </G>
+        </G>
+    );
 }
 
 /**
  * Avatar SVG în formă de astronaut, unic pentru fiecare agent AI.
  *
  * Props:
- *  - agent: id ('calendar' | 'planner' | 'task'), nume sau etichetă din selector
+ *  - agent: id ('calendar' | 'planner' | 'task' | 'email'), nume sau etichetă din selector
  *  - size: dimensiunea în px
  *  - active: adaugă un inel luminos în jurul avatarului
  *  - dimmed: afișează avatarul estompat (ex. agenți neimplementați)
@@ -141,6 +172,7 @@ export default function AgentAvatar({ agent = 'calendar', size = 40, active = fa
 
                 {/* cască */}
                 <Circle cx="50" cy="42" r="26" fill={`url(#${shineId})`} stroke={cfg.accentDark} strokeWidth="1.5" />
+                {cfg.wings && <Wings color="#ecfeff" colorDark={cfg.accentDark} />}
                 {/* urechi / comunicatoare laterale */}
                 <Rect x="20" y="36" width="6" height="13" rx="3" fill={cfg.accent} />
                 <Rect x="74" y="36" width="6" height="13" rx="3" fill={cfg.accent} />

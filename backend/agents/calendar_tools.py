@@ -234,22 +234,18 @@ def propose_event(db: Session, user_id: UUID, workflow_id: UUID, title: str, dat
     }
 
 
-def execute_calendar_approval(db: Session, user_id: UUID, approval: UserApproval) -> Dict[str, Any]:
-    """Execută o acțiune aprobată de utilizator. Re-validează, deoarece calendarul s-ar fi putut
-    schimba între propunere și aprobare."""
-    payload = json.loads(approval.action_payload)
-    validated = _validate_event_payload(payload["title"], payload["date"], payload["start_time"],
-                                        payload["end_time"], approval.workflow_id)
-    conflicts = _overlapping(_events_on(db, user_id, payload["date"]),
-                             payload["start_time"], payload["end_time"])
+def create_event_checked(db: Session, user_id: UUID, workflow_id: Optional[UUID], title: str, date: str,
+                         start_time: str, end_time: str) -> Dict[str, Any]:
+    """Creează un eveniment după validare și verificarea conflictelor (fără commit).
+    Folosit după o confirmare explicită a utilizatorului (aprobare în chat sau acțiune din email)."""
+    validated = _validate_event_payload(title, date, start_time, end_time, workflow_id)
+    conflicts = _overlapping(_events_on(db, user_id, date), start_time, end_time)
     if conflicts:
-        raise ToolError(
-            "Între timp a apărut un conflict cu: " + ", ".join(c.title for c in conflicts)
-        )
+        raise ToolError("Intervalul se suprapune cu: " + ", ".join(c.title for c in conflicts))
 
     event = CalendarEvent(
         user_id=user_id,
-        workflow_id=approval.workflow_id,
+        workflow_id=workflow_id,
         title=validated.title,
         event_date=validated.date,
         event_time=validated.time,
@@ -257,7 +253,16 @@ def execute_calendar_approval(db: Session, user_id: UUID, approval: UserApproval
     )
     db.add(event)
     db.flush()
-    return {"event_id": str(event.id), **{k: payload[k] for k in ("title", "date", "start_time", "end_time")}}
+    return {"event_id": str(event.id), "title": validated.title, "date": date,
+            "start_time": start_time, "end_time": end_time}
+
+
+def execute_calendar_approval(db: Session, user_id: UUID, approval: UserApproval) -> Dict[str, Any]:
+    """Execută o acțiune aprobată de utilizator. Re-validează, deoarece calendarul s-ar fi putut
+    schimba între propunere și aprobare."""
+    payload = json.loads(approval.action_payload)
+    return create_event_checked(db, user_id, approval.workflow_id, payload["title"], payload["date"],
+                                payload["start_time"], payload["end_time"])
 
 
 def describe_approval(approval: UserApproval) -> Dict[str, Any]:

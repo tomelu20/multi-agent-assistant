@@ -20,6 +20,19 @@ class Settings(BaseSettings):
     CLAUDE_MODEL: str = "claude-opus-5-5"
     CALENDAR_AGENT_EFFORT: str = "medium"  # low | medium | high | xhigh | max
 
+    # Asistentul de email (Hermes). Modelul implicit e CLAUDE_MODEL; triajul e o sarcină simplă -> efort mic.
+    EMAIL_AGENT_MODEL: Optional[str] = None
+    EMAIL_AGENT_EFFORT: str = "low"
+    # Se sincronizează doar emailurile primite după conectare (+ câteva zile în urmă, ca inboxul să nu fie gol).
+    EMAIL_INITIAL_BACKFILL_DAYS: int = 3
+    # Doar tab-ul Primary din inbox (Spam / Trash nu sunt returnate niciodată de API).
+    EMAIL_SYNC_QUERY: str = "in:inbox category:primary"
+    EMAIL_SYNC_MAX_MESSAGES: int = 200         # plafon de siguranță pentru mesaje noi aduse la o sincronizare
+    EMAIL_ANALYZE_PER_SYNC: int = 20           # câte emailuri se analizează cu AI la o sincronizare
+    EMAIL_ANALYZE_CONCURRENCY: int = 4         # analize Claude în paralel
+    EMAIL_AUTO_SYNC_MINUTES: int = 2           # sincronizare automată în fundal (0 = dezactivată)
+    EMAIL_MAX_ATTACHMENTS_MB: int = 20         # limita totală a atașamentelor unui răspuns (Gmail acceptă 25 MB)
+
     # Titlurile chat-urilor sunt generate cu Gemini (cheie gratuită de pe aistudio.google.com).
     GEMINI_API_KEY: Optional[str] = None
     GEMINI_TITLE_MODEL: str = "gemini-3.1-flash-lite"

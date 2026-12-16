@@ -204,3 +204,81 @@ class CalendarEventResponse(CalendarEventBase):
 
     class Config:
         from_attributes = True
+
+# ---------- Asistent Email ----------
+
+EMAIL_STATUSES = {"new", "needs_reply", "no_reply_needed", "replied", "ignored", "archived"}
+EMAIL_PRIORITIES = {"urgent", "high", "normal", "low"}
+
+
+class EmailConnectRequest(BaseModel):
+    code: str
+
+
+class EmailAccountUpdate(BaseModel):
+    signature: Optional[str] = Field(default=None, max_length=2000)
+
+
+class EmailUpdate(BaseModel):
+    """Corecții manuale ale utilizatorului (folosite și ca semnal de evaluare a triajului)."""
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    category: Optional[str] = Field(default=None, max_length=50)
+    is_read: Optional[bool] = None
+    is_starred: Optional[bool] = None
+
+    @field_validator("status")
+    @classmethod
+    def check_status(cls, value):
+        if value is not None and value not in EMAIL_STATUSES:
+            raise ValueError(f"Status invalid. Valori permise: {', '.join(sorted(EMAIL_STATUSES))}.")
+        return value
+
+    @field_validator("priority")
+    @classmethod
+    def check_priority(cls, value):
+        if value is not None and value not in EMAIL_PRIORITIES:
+            raise ValueError(f"Prioritate invalidă. Valori permise: {', '.join(sorted(EMAIL_PRIORITIES))}.")
+        return value
+
+
+class GenerateReplyRequest(BaseModel):
+    tone: str = Field(default="Formal", max_length=50)
+    instructions: str = Field(default="", max_length=2000)  # ex. „spune că ajung la 12, nu la 10”
+    mode: str = Field(default="reply", pattern="^(reply|reply_all|forward)$")
+
+
+class AttachmentUpload(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    mime_type: str = Field(default="application/octet-stream", max_length=200)
+    content_base64: str
+
+
+class ComposeRequest(BaseModel):
+    """Răspuns / reply all / forward. Același corp e folosit și pentru salvarea ca draft."""
+    mode: str = Field(default="reply", pattern="^(reply|reply_all|forward)$")
+    to: List[EmailStr] = Field(default_factory=list)
+    cc: List[EmailStr] = Field(default_factory=list)
+    bcc: List[EmailStr] = Field(default_factory=list)
+    subject: Optional[str] = Field(default=None, max_length=998)  # implicit „Re: …” / „Fwd: …”
+    body: str = Field(default="", max_length=100_000)
+    quote_original: bool = True                 # citează emailul original sub răspuns
+    include_original_attachments: bool = False  # la forward: retrimite atașamentele primite
+    attachments: List[AttachmentUpload] = Field(default_factory=list)
+    keep_attachment_ids: List[UUID] = Field(default_factory=list)  # atașamente deja salvate pe draft
+    suggestion_id: Optional[UUID] = None
+    draft_id: Optional[UUID] = None
+
+    @model_validator(mode="after")
+    def check_recipients(self) -> "ComposeRequest":
+        if len(self.to) + len(self.cc) + len(self.bcc) > 50:
+            raise ValueError("Maximum 50 de destinatari.")
+        return self
+
+
+class EmailActionExecuteRequest(BaseModel):
+    """Utilizatorul poate ajusta propunerea agentului înainte de confirmare."""
+    title: Optional[str] = Field(default=None, max_length=200)
+    date: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
