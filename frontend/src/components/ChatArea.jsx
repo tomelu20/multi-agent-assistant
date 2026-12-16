@@ -37,6 +37,15 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
         setAttachedFile(null);
     };
 
+    // Enter trimite mesajul, Shift+Enter face rând nou.
+    const handleInputKeyPress = (e) => {
+        const { key, shiftKey, isComposing } = e.nativeEvent || {};
+        if (key === 'Enter' && !shiftKey && !isComposing) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
     const handleVoiceRecording = () => {
         if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
             alert('Browserul tău nu suportă recunoașterea vocală.');
@@ -290,6 +299,7 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                         placeholderTextColor="#64748b"
                         value={inputText}
                         onChangeText={setInputText}
+                        onKeyPress={handleInputKeyPress}
                         multiline
                     />
 

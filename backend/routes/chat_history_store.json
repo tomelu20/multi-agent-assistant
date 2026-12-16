@@ -370,6 +370,42 @@
           "file": null
         }
       ]
+    },
+    "d06348d8-78e8-4d6e-8b33-cd0197dd8b02": {
+      "id": "d06348d8-78e8-4d6e-8b33-cd0197dd8b02",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Review proiect de diplomă",
+      "created_at": "2026-12-15T13:05:19.818183",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "vreau sa mi faci un review la proiectul de diploma",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Chronos] ⚠️ Eroare de la Claude API (400): 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci3QHZjuFx64hUgFNVTHV, path: /v1/messages, type: invalid_request_error)",
+          "file": null
+        }
+      ]
+    },
+    "82185857-9c11-46e8-98c2-fbd130d94e5c": {
+      "id": "82185857-9c11-46e8-98c2-fbd130d94e5c",
+      "user_id": "b31ed602-e05c-4744-886f-a859b87488a9",
+      "title": "Planificare scriere lucrare licență",
+      "created_at": "2026-12-16T15:15:06.475825",
+      "messages": [
+        {
+          "sender": "user",
+          "text": "organizeaza mi sesiuni de studiu pentru a putea termina proiectul de licenta pana in februarie. am de scris 40 de pagini de word",
+          "file": null
+        },
+        {
+          "sender": "assistant",
+          "text": "[Chronos] ⚠️ Eroare de la Claude API (400): 400 Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits. (request_id: req_011Ci5TzXN2kDLDzr2t7aSsD, path: /v1/messages, type: invalid_request_error)",
+          "file": null
+        }
+      ]
     }
   }
 }

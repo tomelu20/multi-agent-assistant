@@ -8,12 +8,13 @@ import json
 
 # Importuri absolute, corecte pentru ruterul rulat din interiorul folderului backend
 from database import get_db
-from models import Workflow, UserApproval, PlannerStep, User, ExecutionLog
+from models import Workflow, UserApproval, PlannerStep, User, ExecutionLog, CalendarEvent
 from schemas.schemas import WorkflowCreate, WorkflowResponse, UserApprovalResponse
 from agents.calendar_agent import CalendarAgent
 from agents import calendar_tools
 from agents.chat_title import generate_title
 from agents.names import CALENDAR_AGENT, APPROVAL_GATE
+from services import google_calendar
 
 router = APIRouter(prefix="/api", tags=["Chat & Workflows"])
 
@@ -403,10 +404,24 @@ def approve_action(chat_id: UUID, approval_id: Optional[UUID] = None, db: Sessio
         _finish_workflow(db, workflow)
     db.commit()
 
+    # Evenimentele aprobate ajung și în Google Calendar (dacă utilizatorul l-a conectat).
+    google_results = []
+    for created in done:
+        event = db.query(CalendarEvent).filter(CalendarEvent.id == UUID(created["event_id"])).first()
+        if event is not None:
+            google_results.append(google_calendar.push_event(db, event))
+    if google_calendar.SYNCED in google_results:
+        db.commit()
+
     lines = []
     if done:
         lines.append("✅ Aprobare confirmată. Evenimente adăugate în calendar:")
         lines += [f"• {e['date']} {e['start_time']}-{e['end_time']} – {e['title']}" for e in done]
+        if google_calendar.FAILED in google_results:
+            lines.append("⚠️ Unele evenimente nu au putut fi trimise în Google Calendar. "
+                         "Poți reîncerca din secțiunea Calendar → Sincronizează.")
+        elif google_calendar.SYNCED in google_results:
+            lines.append("📅 Sincronizate și în Google Calendar.")
     if failed:
         lines.append("⚠️ Nu am putut adăuga:")
         lines += [f"• {f}" for f in failed]
@@ -445,28 +460,3 @@ def reject_action(chat_id: UUID, approval_id: Optional[UUID] = None, db: Session
     _append_assistant_message(chat_id, msg)
     return {"success": True, "message": msg,
             "pendingActions": [calendar_tools.describe_approval(a) for a in remaining]}
-
-
-@router.get("/chats/{chat_id}/logs")
-def get_logs(chat_id: UUID, db: Session = Depends(get_db)):
-    """Returnează jurnalele de execuție asociate unui workflow."""
-    workflow = db.query(Workflow).filter(Workflow.id == chat_id).first()
-    if not workflow:
-        raise HTTPException(status_code=404, detail="Workflow-ul nu a fost găsit.")
-
-    logs = [
-        {
-            "id": str(log.id),
-            "step_id": str(log.step_id) if log.step_id else None,
-            "agent_name": log.agent_name,
-            "tool_name": log.tool_name,
-            "input_payload": log.input_payload,
-            "output_payload": log.output_payload,
-            "latency_ms": log.latency_ms,
-            "approx_cost": log.approx_cost,
-            "success": log.success,
-            "timestamp": log.timestamp
-        }
-        for log in sorted(workflow.execution_logs, key=lambda l: l.timestamp or datetime.min)
-    ]
-    return logs

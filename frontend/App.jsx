@@ -7,7 +7,6 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import Login from './src/components/Login';
 import Register from './src/components/Register';
 import Dashboard from './src/components/Dashboard';
-import ExecutionLogs from './src/components/ExecutionLogs';
 import TasksNotes from './src/components/TasksNotes';
 import MemoryPreferences from './src/components/MemoryPreferences';
 import EvaluationMetrics from './src/components/EvaluationMetrics';
@@ -30,7 +29,6 @@ export default function App() {
                 <Stack.Screen name="Login" component={Login} />
                 <Stack.Screen name="Register" component={Register} />
                 <Stack.Screen name="Dashboard" component={Dashboard} />
-                <Stack.Screen name="ExecutionLogs" component={ExecutionLogs} />
                 <Stack.Screen name="TasksNotes" component={TasksNotes} />
                 <Stack.Screen name="MemoryPreferences" component={MemoryPreferences} />
                 <Stack.Screen name="EvaluationMetrics" component={EvaluationMetrics} />

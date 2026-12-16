@@ -5,10 +5,13 @@ from sqlalchemy.orm import Session
 from typing import List
 from uuid import UUID
 
+from pydantic import BaseModel
+
 from database import get_db
 from config import settings
 from models import CalendarEvent, User, Workflow
 from schemas.schemas import CalendarEventCreate, CalendarEventResponse
+from services import google_calendar
 
 router = APIRouter(prefix="/calendar", tags=["Calendar"])
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -95,6 +98,10 @@ def create_calendar_event(
 
     db.add(new_event)
     db.commit()
+
+    # Evenimentul e salvat local; îl trimitem și în Google Calendar (dacă e conectat).
+    if google_calendar.push_event(db, new_event) == google_calendar.SYNCED:
+        db.commit()
     db.refresh(new_event)
 
     return new_event
@@ -121,7 +128,68 @@ def delete_calendar_event(
             detail="Evenimentul nu a fost găsit în calendar.",
         )
 
+    google_calendar.delete_event(db, event)
     db.delete(event)
     db.commit()
 
     return {"message": "Evenimentul a fost șters cu succes din calendar."}
+
+
+# ---------- Google Calendar ----------
+
+class GoogleConnectRequest(BaseModel):
+    code: str
+
+
+def _google_status(db: Session, user_id: UUID) -> dict:
+    credential = google_calendar.get_credential(db, user_id)
+    return {
+        "configured": google_calendar.is_configured(),
+        "connected": credential is not None,
+        "google_email": credential.google_email if credential else None,
+    }
+
+
+@router.get("/google/status")
+def google_calendar_status(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return _google_status(db, current_user.id)
+
+
+@router.post("/google/connect")
+def connect_google_calendar(
+    payload: GoogleConnectRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Conectează Google Calendar și trimite acolo evenimentele existente care nu sunt încă sincronizate."""
+    try:
+        google_calendar.connect(db, current_user.id, payload.code)
+        result = google_calendar.sync_user_events(db, current_user.id)
+    except google_calendar.GoogleCalendarError as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
+    return {**_google_status(db, current_user.id), **result}
+
+
+@router.post("/google/sync")
+def sync_google_calendar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Retrimite în Google evenimentele care nu au ajuns acolo (ex. Google a fost indisponibil)."""
+    try:
+        result = google_calendar.sync_user_events(db, current_user.id)
+    except google_calendar.GoogleCalendarError as err:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(err))
+    return {**_google_status(db, current_user.id), **result}
+
+
+@router.delete("/google/connect")
+def disconnect_google_calendar(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    google_calendar.disconnect(db, current_user.id)
+    return _google_status(db, current_user.id)

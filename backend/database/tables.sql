@@ -9,6 +9,7 @@ USE ProductivityAssistantDB;
 GO
 
 --Drop existing tables in correct order
+IF OBJECT_ID('dbo.google_calendar_credentials', 'U') IS NOT NULL DROP TABLE dbo.google_calendar_credentials;
 IF OBJECT_ID('dbo.user_memories', 'U') IS NOT NULL DROP TABLE dbo.user_memories;
 IF OBJECT_ID('dbo.user_approvals', 'U') IS NOT NULL DROP TABLE dbo.user_approvals;
 IF OBJECT_ID('dbo.execution_logs', 'U') IS NOT NULL DROP TABLE dbo.execution_logs;
@@ -93,10 +94,22 @@ CREATE TABLE dbo.calendar_events (
     event_date NVARCHAR(10) NOT NULL,
     event_time NVARCHAR(20) NOT NULL,
     event_end_time NVARCHAR(5) NULL,
+    google_event_id NVARCHAR(1024) NULL,
     created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     CONSTRAINT FK_CalendarEvents_Users FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE CASCADE,
     CONSTRAINT FK_CalendarEvents_Workflows FOREIGN KEY (workflow_id) REFERENCES dbo.workflows(id) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE dbo.google_calendar_credentials (
+    user_id UNIQUEIDENTIFIER NOT NULL PRIMARY KEY,
+    google_email NVARCHAR(200) NULL,
+    refresh_token NVARCHAR(2048) NOT NULL,
+    calendar_id NVARCHAR(200) NOT NULL DEFAULT 'primary',
+    created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_GoogleCalendarCredentials_Users FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE CASCADE
 );
 GO
 

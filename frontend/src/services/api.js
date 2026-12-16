@@ -55,11 +55,6 @@ export const api = {
         return res.json();
     },
 
-    async getLogs(chatId) {
-        const res = await fetch(`${API_URL}/chats/${chatId}/logs`);
-        return res.json();
-    },
-
     async getCalendarEvents(accessToken) {
         const res = await fetch(`${CALENDAR_API_URL}/calendar/events`, {
             headers: buildAuthHeaders(accessToken),
@@ -94,6 +89,55 @@ export const api = {
         const data = await res.json();
         if (!res.ok) {
             throw new Error(data.detail || 'Evenimentul nu a putut fi șters.');
+        }
+        return data;
+    },
+
+    // --- GOOGLE CALENDAR SYNC (JWT) ---
+    async getGoogleCalendarStatus(accessToken) {
+        const res = await fetch(`${CALENDAR_API_URL}/calendar/google/status`, {
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Starea Google Calendar nu a putut fi verificată.');
+        }
+        return data;
+    },
+
+    async connectGoogleCalendar(accessToken, code) {
+        const res = await fetch(`${CALENDAR_API_URL}/calendar/google/connect`, {
+            method: 'POST',
+            headers: buildAuthHeaders(accessToken, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ code }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Google Calendar nu a putut fi conectat.');
+        }
+        return data;
+    },
+
+    async syncGoogleCalendar(accessToken) {
+        const res = await fetch(`${CALENDAR_API_URL}/calendar/google/sync`, {
+            method: 'POST',
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Sincronizarea cu Google Calendar a eșuat.');
+        }
+        return data;
+    },
+
+    async disconnectGoogleCalendar(accessToken) {
+        const res = await fetch(`${CALENDAR_API_URL}/calendar/google/connect`, {
+            method: 'DELETE',
+            headers: buildAuthHeaders(accessToken),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.detail || 'Google Calendar nu a putut fi deconectat.');
         }
         return data;
     },

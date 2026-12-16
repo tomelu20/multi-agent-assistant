@@ -30,8 +30,8 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('calendar')}>
                     <Ionicons name="calendar-outline" size={20} color="#94a3b8" />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('logs')}>
-                    <Ionicons name="git-network-outline" size={20} color="#94a3b8" />
+                <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('email')}>
+                    <Ionicons name="mail-unread-outline" size={20} color="#94a3b8" />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('tasks')}>
                     <Ionicons name="checkbox-outline" size={20} color="#94a3b8" />
@@ -93,11 +93,11 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
                         <Text style={[styles.navItemText, activeSection === 'calendar' && styles.navItemTextActive]}>Calendar & Sincronizare</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                        style={[styles.navItem, activeSection === 'logs' && styles.navItemActive]}
-                        onPress={() => { setActiveSection('logs'); if(isMobile) toggleSidebar(); }}
+                        style={[styles.navItem, activeSection === 'email' && styles.navItemActive]}
+                        onPress={() => { setActiveSection('email'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="git-network-outline" size={18} color={activeSection === 'logs' ? '#818cf8' : '#94a3b8'} />
-                        <Text style={[styles.navItemText, activeSection === 'logs' && styles.navItemTextActive]}>Jurnal de Execuție (Logs)</Text>
+                        <Ionicons name="mail-unread-outline" size={18} color={activeSection === 'email' ? '#818cf8' : '#94a3b8'} />
+                        <Text style={[styles.navItemText, activeSection === 'email' && styles.navItemTextActive]}>Asistent Email (Reply-uri)</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.navItem, activeSection === 'tasks' && styles.navItemActive]}

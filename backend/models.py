@@ -90,6 +90,7 @@ class CalendarEvent(Base):
     event_date = Column(Unicode(10), nullable=False)  # Format DD-MM-YYYY
     event_time = Column(Unicode(20), nullable=False)  # Format HH:MM sau All Day
     event_end_time = Column(Unicode(5), nullable=True)
+    google_event_id = Column(Unicode(1024), nullable=True)  # ID-ul evenimentului sincronizat în Google Calendar
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
     updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
 
@@ -110,3 +111,17 @@ class UserMemory(Base):
     expires_at = Column(DateTime, nullable=True)  # NULL = nu expiră (memoria pe termen lung)
 
     user = relationship("User", back_populates="memories")
+
+
+class GoogleCalendarCredential(Base):
+    """Refresh token-ul OAuth cu care backend-ul scrie în Google Calendar-ul utilizatorului."""
+    __tablename__ = 'google_calendar_credentials'
+
+    user_id = Column(UNIQUEIDENTIFIER, ForeignKey('users.id', ondelete="CASCADE"), primary_key=True)
+    google_email = Column(Unicode(200), nullable=True)
+    refresh_token = Column(Unicode(2048), nullable=False)
+    calendar_id = Column(Unicode(200), nullable=False, default='primary')
+    created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
+    updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
+
+    user = relationship("User")

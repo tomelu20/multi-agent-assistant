@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Sidebar from './Sidebar';
 import ChatArea from './ChatArea';
 import Calendar from './Calendar';
-import ExecutionLogs from './ExecutionLogs';
+import EmailAssistant from './EmailAssistant';
 import TasksNotes from './TasksNotes';
 import MemoryPreferences from './MemoryPreferences';
 import EvaluationMetrics from './EvaluationMetrics';
@@ -84,12 +84,11 @@ export default function Dashboard({ route, navigation }) {
 
     const [chatHistory, setChatHistory] = useState([]);
     const [currentChatId, setCurrentChatId] = useState(null);
-    const [isDraftChat, setIsDraftChat] = useState(false);
+    const [isDraftChat, setIsDraftChat] = useState(true);
     const [messages, setMessages] = useState([]);
     const [pendingApproval, setPendingApproval] = useState(false);
     const [pendingActions, setPendingActions] = useState([]);
     const [isAgentRunning, setIsAgentRunning] = useState(false);
-    const [executionLogs, setExecutionLogs] = useState([]);
 
     const loadChatSession = useCallback(async (chatId) => {
         if (!chatId) {
@@ -98,7 +97,6 @@ export default function Dashboard({ route, navigation }) {
             setMessages([]);
             setPendingApproval(false);
             setPendingActions([]);
-            setExecutionLogs([]);
             return;
         }
 
@@ -114,9 +112,6 @@ export default function Dashboard({ route, navigation }) {
             }
             setPendingApproval(Boolean(data?.requiresApproval));
             setPendingActions(Array.isArray(data?.pendingActions) ? data.pendingActions : []);
-
-            const logs = await api.getLogs(chatId);
-            setExecutionLogs(Array.isArray(logs) ? logs : []);
         } catch (err) {
             console.error("Eroare încărcare istoric chat:", err);
         }
@@ -135,10 +130,11 @@ export default function Dashboard({ route, navigation }) {
                         }
                     } catch (_) {}
                 }
-                loadChatSession(list[0].id);
             }
+            // Nu deschidem automat ultimul chat: la intrarea în aplicație
+            // utilizatorul pornește dintr-un chat nou (draft), creat la primul mesaj.
         }).catch(err => console.error("Eroare preluare chat-uri:", err));
-    }, [userId, loadChatSession]);
+    }, [userId]);
 
     const handleNewChat = () => {
         if (isDraftChat && messages.length === 0) {
@@ -146,7 +142,6 @@ export default function Dashboard({ route, navigation }) {
             setMessages([]);
             setPendingApproval(false);
             setPendingActions([]);
-            setExecutionLogs([]);
             return;
         }
         setCurrentChatId(null);
@@ -154,7 +149,6 @@ export default function Dashboard({ route, navigation }) {
         setMessages([]);
         setPendingApproval(false);
         setPendingActions([]);
-        setExecutionLogs([]);
     };
 
     const handleSendMessage = async (text, file, agent) => {
@@ -201,9 +195,6 @@ export default function Dashboard({ route, navigation }) {
                 ));
             }
 
-            const logs = await api.getLogs(activeId);
-            setExecutionLogs(Array.isArray(logs) ? logs : []);
-
         } catch (err) {
             setIsAgentRunning(false);
             console.error("Eroare trimitere mesaj:", err);
@@ -225,8 +216,6 @@ export default function Dashboard({ route, navigation }) {
                     { sender: 'assistant', text: response.message, file: null }
                 ]);
             }
-            const logs = await api.getLogs(currentChatId);
-            setExecutionLogs(Array.isArray(logs) ? logs : []);
         } catch (err) {
             console.error("Eroare aprobare:", err);
         }
@@ -299,8 +288,8 @@ export default function Dashboard({ route, navigation }) {
                     <Calendar userId={userId} accessToken={accessToken} />
                 )}
 
-                {activeSection === 'logs' && (
-                    <ExecutionLogs executionLogs={executionLogs} currentChatId={currentChatId} />
+                {activeSection === 'email' && (
+                    <EmailAssistant />
                 )}
 
                 {activeSection === 'tasks' && (

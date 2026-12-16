@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str
     GOOGLE_CLIENT_ID: str
+    GOOGLE_CLIENT_SECRET: Optional[str] = None  # necesar pentru sincronizarea cu Google Calendar
+    GOOGLE_CALENDAR_TIMEZONE: str = "Europe/Bucharest"
 
     # Claude (Anthropic). Dacă lipsește cheia, SDK-ul folosește profilul `ant auth login`.
     ANTHROPIC_API_KEY: Optional[str] = None

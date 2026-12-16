@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/api';
+
+// Același client OAuth ca la autentificarea cu Google (Login.jsx).
+const GOOGLE_CLIENT_ID = '682446417323-24l2f06p3ojfq1uop8k63crnmb5503dv.apps.googleusercontent.com';
+const GOOGLE_CALENDAR_SCOPE = 'openid email https://www.googleapis.com/auth/calendar.events';
+const GSI_SCRIPT_ID = 'google-gsi-script';
 
 const formatDateToRO = (date) => {
     const day = String(date.getDate()).padStart(2, '0');
@@ -36,6 +41,106 @@ export default function Calendar({ accessToken }) {
     const [newTime, setNewTime] = useState('10:00');
     const [newEndTime, setNewEndTime] = useState('11:00');
 
+    // Sincronizare Google Calendar
+    const [eventsReloadKey, setEventsReloadKey] = useState(0);
+    const [googleStatus, setGoogleStatus] = useState({ configured: false, connected: false, google_email: null });
+    const [googleBusy, setGoogleBusy] = useState(false);
+    const [googleMessage, setGoogleMessage] = useState('');
+
+    useEffect(() => {
+        if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+        if (!document.getElementById(GSI_SCRIPT_ID)) {
+            const script = document.createElement('script');
+            script.id = GSI_SCRIPT_ID;
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.defer = true;
+            document.body.appendChild(script);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!accessToken) return;
+        let isCurrent = true;
+        api.getGoogleCalendarStatus(accessToken)
+            .then(data => { if (isCurrent) setGoogleStatus(data); })
+            .catch(err => console.error('Eroare la verificarea Google Calendar:', err));
+        return () => { isCurrent = false; };
+    }, [accessToken]);
+
+    const describeSync = (result) => {
+        if (!result) return '';
+        if (result.failed > 0) return `${result.synced} evenimente sincronizate, ${result.failed} nu au putut fi trimise.`;
+        if (result.synced > 0) return `${result.synced} evenimente trimise în Google Calendar.`;
+        return 'Toate evenimentele sunt deja în Google Calendar.';
+    };
+
+    const handleConnectGoogle = () => {
+        setGoogleMessage('');
+        if (Platform.OS !== 'web') {
+            setGoogleMessage('Conectarea Google Calendar este disponibilă momentan doar din versiunea web.');
+            return;
+        }
+        const oauth2 = typeof window !== 'undefined' ? window.google?.accounts?.oauth2 : null;
+        if (!oauth2) {
+            setGoogleMessage('SDK-ul Google se încarcă. Mai încearcă o dată în câteva secunde.');
+            return;
+        }
+        const client = oauth2.initCodeClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: GOOGLE_CALENDAR_SCOPE,
+            ux_mode: 'popup',
+            error_callback: () => setGoogleMessage('Fereastra Google a fost închisă înainte de conectare.'),
+            callback: async (response) => {
+                if (response.error || !response.code) {
+                    setGoogleMessage('Conectarea la Google Calendar a fost anulată.');
+                    return;
+                }
+                setGoogleBusy(true);
+                try {
+                    const result = await api.connectGoogleCalendar(accessToken, response.code);
+                    setGoogleStatus(result);
+                    setGoogleMessage(`Google Calendar conectat. ${describeSync(result)}`);
+                    setEventsReloadKey(k => k + 1);
+                } catch (error) {
+                    setGoogleMessage(error instanceof Error ? error.message : 'Google Calendar nu a putut fi conectat.');
+                } finally {
+                    setGoogleBusy(false);
+                }
+            },
+        });
+        client.requestCode();
+    };
+
+    const handleSyncGoogle = async () => {
+        setGoogleBusy(true);
+        setGoogleMessage('');
+        try {
+            const result = await api.syncGoogleCalendar(accessToken);
+            setGoogleStatus(result);
+            setGoogleMessage(describeSync(result));
+            setEventsReloadKey(k => k + 1);
+        } catch (error) {
+            setGoogleMessage(error instanceof Error ? error.message : 'Sincronizarea a eșuat.');
+        } finally {
+            setGoogleBusy(false);
+        }
+    };
+
+    const handleDisconnectGoogle = async () => {
+        setGoogleBusy(true);
+        setGoogleMessage('');
+        try {
+            const result = await api.disconnectGoogleCalendar(accessToken);
+            setGoogleStatus(result);
+            setGoogleMessage('Google Calendar a fost deconectat. Evenimentele noi vor rămâne doar în aplicație.');
+        } catch (error) {
+            setGoogleMessage(error instanceof Error ? error.message : 'Deconectarea a eșuat.');
+        } finally {
+            setGoogleBusy(false);
+        }
+    };
+
     useEffect(() => {
         let isCurrent = true;
 
@@ -66,7 +171,7 @@ export default function Calendar({ accessToken }) {
         return () => {
             isCurrent = false;
         };
-    }, [accessToken]);
+    }, [accessToken, eventsReloadKey]);
 
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth(); // 0-11
@@ -252,6 +357,29 @@ export default function Calendar({ accessToken }) {
                 </View>
 
                 <View style={styles.topBarRight}>
+                    {/* Sincronizare Google Calendar */}
+                    {googleStatus.connected ? (
+                        <View style={styles.googlePill}>
+                            <Ionicons name="logo-google" size={14} color="#34d399" />
+                            <Text style={styles.googlePillText} numberOfLines={1}>
+                                {googleStatus.google_email || 'Google Calendar conectat'}
+                            </Text>
+                            <TouchableOpacity onPress={handleSyncGoogle} disabled={googleBusy} title="Sincronizează acum">
+                                <Ionicons name="sync" size={15} color={googleBusy ? '#475569' : '#94a3b8'} />
+                            </TouchableOpacity>
+                            <TouchableOpacity onPress={handleDisconnectGoogle} disabled={googleBusy} title="Deconectează Google Calendar">
+                                <Ionicons name="close-circle-outline" size={15} color={googleBusy ? '#475569' : '#94a3b8'} />
+                            </TouchableOpacity>
+                        </View>
+                    ) : googleStatus.configured ? (
+                        <TouchableOpacity style={styles.googleConnectBtn} onPress={handleConnectGoogle} disabled={googleBusy}>
+                            <Ionicons name="logo-google" size={14} color="#f8fafc" />
+                            <Text style={styles.googleConnectText}>
+                                {googleBusy ? 'Se conectează...' : 'Conectează Google Calendar'}
+                            </Text>
+                        </TouchableOpacity>
+                    ) : null}
+
                     {/* Selector Vizualizare (Month, Week, Day, Year) */}
                     <View style={styles.dropdownContainer}>
                         <TouchableOpacity
@@ -565,6 +693,7 @@ export default function Calendar({ accessToken }) {
                     <Text style={styles.sidePanelTitle}>Agenda pentru</Text>
                     <Text style={styles.sidePanelDate}>{selectedDate}</Text>
                     {requestError ? <Text style={styles.errorText}>{requestError}</Text> : null}
+                    {googleMessage ? <Text style={styles.googleMessageText}>{googleMessage}</Text> : null}
                     {isLoading ? <Text style={styles.noEventsText}>Se încarcă evenimentele...</Text> : null}
 
                     <ScrollView contentContainerStyle={styles.sideEventsList} showsVerticalScrollIndicator={false}>
@@ -578,6 +707,7 @@ export default function Calendar({ accessToken }) {
                                         <Text style={styles.sideEventTitle}>{ev.title}</Text>
                                         <Text style={styles.sideEventTime}>
                                             {ev.time}{ev.end_time ? ` - ${ev.end_time}` : ''}
+                                            {googleStatus.connected ? (ev.google_event_id ? '  · în Google Calendar' : '  · nesincronizat') : ''}
                                         </Text>
                                     </View>
                                     <TouchableOpacity
@@ -677,6 +807,11 @@ const styles = StyleSheet.create({
     dropdownItemText: { color: '#f8fafc', fontSize: 13 },
     dropdownShortcut: { color: '#64748b', fontSize: 12 },
 
+    googlePill: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 280, backgroundColor: 'rgba(52, 211, 153, 0.08)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.3)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+    googlePillText: { flexShrink: 1, fontSize: 12, color: '#a7f3d0', fontWeight: '600' },
+    googleConnectBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: '#1e2a4a', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+    googleConnectText: { fontSize: 13, color: '#f8fafc', fontWeight: '600' },
+    googleMessageText: { fontSize: 12, color: '#a5b4fc', marginTop: 6 },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#4f46e5', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
     addBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
 

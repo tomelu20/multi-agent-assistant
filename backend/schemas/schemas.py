@@ -200,6 +200,7 @@ class CalendarEventResponse(CalendarEventBase):
     date: str = Field(validation_alias="event_date")
     time: str = Field(validation_alias="event_time")
     end_time: Optional[str] = Field(default=None, validation_alias="event_end_time")
+    google_event_id: Optional[str] = None  # setat dacă evenimentul a ajuns și în Google Calendar
 
     class Config:
         from_attributes = True
