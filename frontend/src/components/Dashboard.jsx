@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { StyleSheet, View, SafeAreaView, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, View, SafeAreaView, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Sidebar from './Sidebar';
 import ChatArea from './ChatArea';
@@ -8,6 +8,7 @@ import EmailAssistant from './EmailAssistant';
 import TasksNotes from './TasksNotes';
 import MemoryPreferences from './MemoryPreferences';
 import EvaluationMetrics from './EvaluationMetrics';
+import ProjectPlanner from './ProjectPlanner';
 import { api } from '../services/api';
 
 const STORAGE_USER_ID_KEY = 'productivity_assistant_user_id';
@@ -80,6 +81,10 @@ export default function Dashboard({ route, navigation }) {
     }, [paramUserId, paramUserName, paramToken]);
 
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+    // Pe desktop meniul lateral are propriul buton ☰; pe mobil sidebar-ul dispare complet când e închis,
+    // așa că butonul din bara de sus e necesar doar acolo.
+    const { width: windowWidth } = useWindowDimensions();
+    const isMobile = windowWidth < 768;
     const [activeSection, setActiveSection] = useState('chat');
 
     const [chatHistory, setChatHistory] = useState([]);
@@ -239,9 +244,11 @@ export default function Dashboard({ route, navigation }) {
         <SafeAreaView style={styles.container}>
             <View style={styles.topNav}>
                 <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <TouchableOpacity style={styles.menuToggleBtn} onPress={() => setIsSidebarOpen(!isSidebarOpen)}>
-                        <Ionicons name="menu-outline" size={20} color="#f8fafc" />
-                    </TouchableOpacity>
+                    {isMobile && (
+                        <TouchableOpacity style={styles.menuToggleBtn} onPress={() => setIsSidebarOpen(!isSidebarOpen)}>
+                            <Ionicons name="menu-outline" size={20} color="#f8fafc" />
+                        </TouchableOpacity>
+                    )}
                     <View style={styles.navBrand}>
                         <Ionicons name="sparkles" size={18} color="#818cf8" />
                         <Text style={styles.navTitle}>Productivity Assistant</Text>
@@ -281,11 +288,16 @@ export default function Dashboard({ route, navigation }) {
                         isAgentRunning={isAgentRunning}
                         onApprove={handleApprove}
                         onReject={handleReject}
+                        onNavigate={setActiveSection}
                     />
                 )}
 
                 {activeSection === 'calendar' && (
-                    <Calendar userId={userId} accessToken={accessToken} />
+                    <Calendar userId={userId} accessToken={accessToken} onOpenProjects={() => setActiveSection('projects')} />
+                )}
+
+                {activeSection === 'projects' && (
+                    <ProjectPlanner accessToken={accessToken} onOpenCalendar={() => setActiveSection('calendar')} />
                 )}
 
                 {activeSection === 'email' && (

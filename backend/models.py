@@ -272,3 +272,27 @@ class EmailOutgoingAttachment(Base):
     created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
 
     outgoing = relationship("EmailOutgoing", back_populates="attachments")
+
+
+# ---------- Get My Project Done (agentul Maestro) ----------
+
+class ProjectPlan(Base):
+    """Un proiect cu termen limită. Maestro propune un plan de sesiuni de lucru (draft), utilizatorul
+    discută cu agentul până îi convine, iar sesiunile ajung în calendar abia după aprobare."""
+    __tablename__ = 'project_plans'
+
+    id = Column(UNIQUEIDENTIFIER, primary_key=True, default=uuid.uuid4)
+    user_id = Column(UNIQUEIDENTIFIER, ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
+    workflow_id = Column(UNIQUEIDENTIFIER, ForeignKey('workflows.id', ondelete="NO ACTION"), nullable=False)
+    title = Column(Unicode(200), nullable=False)
+    description = Column(UnicodeText, nullable=False)
+    deadline = Column(Unicode(10), nullable=False)  # DD-MM-YYYY
+    preferences = Column(UnicodeText, nullable=True)  # JSON: estimated_hours, session_minutes, window_start/end
+    plan = Column("plan_json", UnicodeText, nullable=True)  # JSON: planul curent propus de agent
+    messages = Column(UnicodeText, nullable=True)  # JSON: conversația cu agentul
+    status = Column(Unicode(20), nullable=False, default='draft')  # draft | approved
+    approved_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, server_default=func.sysdatetime())
+    updated_at = Column(DateTime, nullable=False, server_default=func.sysdatetime(), onupdate=func.sysdatetime())
+
+    workflow = relationship("Workflow")

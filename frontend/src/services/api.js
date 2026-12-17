@@ -223,6 +223,54 @@ export const api = {
         return res.blob();
     },
 
+    // --- AGENȚI: modelul Claude al fiecărui agent (din .env-ul backend-ului) ---
+    async getAgentsInfo() {
+        const res = await fetch(`${API_URL}/agents`);
+        if (!res.ok) throw new Error('Informațiile despre agenți nu au putut fi încărcate.');
+        return res.json();
+    },
+
+    // --- GET MY PROJECT DONE (Maestro, JWT) ---
+    async _projectRequest(accessToken, path = '', { method = 'GET', body, fallbackError } = {}) {
+        const res = await fetch(`${API_URL}/projects${path}`, {
+            method,
+            headers: buildAuthHeaders(accessToken, body ? { 'Content-Type': 'application/json' } : {}),
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg).join('; ') : data.detail;
+            throw new Error(detail || fallbackError || 'Cererea către planificatorul de proiecte a eșuat.');
+        }
+        return data;
+    },
+    getProjects(accessToken) {
+        return api._projectRequest(accessToken, '');
+    },
+    getProject(accessToken, projectId) {
+        return api._projectRequest(accessToken, `/${projectId}`);
+    },
+    /* project: { title, description, deadline: 'DD-MM-YYYY', estimated_hours, session_minutes,
+     *            window_start, window_end, weekends, notes } */
+    createProject(accessToken, project) {
+        return api._projectRequest(accessToken, '', { method: 'POST', body: project, fallbackError: 'Proiectul nu a putut fi creat.' });
+    },
+    updateProject(accessToken, projectId, changes) {
+        return api._projectRequest(accessToken, `/${projectId}`, { method: 'PATCH', body: changes });
+    },
+    sendProjectMessage(accessToken, projectId, text) {
+        return api._projectRequest(accessToken, `/${projectId}/messages`, { method: 'POST', body: { text }, fallbackError: 'Mesajul nu a putut fi trimis.' });
+    },
+    approveProjectPlan(accessToken, projectId) {
+        return api._projectRequest(accessToken, `/${projectId}/approve`, { method: 'POST', fallbackError: 'Planul nu a putut fi aprobat.' });
+    },
+    reopenProject(accessToken, projectId) {
+        return api._projectRequest(accessToken, `/${projectId}/reopen`, { method: 'POST' });
+    },
+    deleteProject(accessToken, projectId, deleteEvents = false) {
+        return api._projectRequest(accessToken, `/${projectId}?delete_events=${deleteEvents}`, { method: 'DELETE' });
+    },
+
     // --- USER MEMORIES & PREFERENCES (JWT) ---
     async getMemories(accessToken, memoryType = null) {
         const query = memoryType ? `?memory_type=${encodeURIComponent(memoryType)}` : '';

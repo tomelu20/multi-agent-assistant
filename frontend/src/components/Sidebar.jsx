@@ -1,6 +1,17 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AGENT_AVATARS } from './AgentAvatar';
+
+// Fiecare secțiune are culoarea agentului care o deservește (Chronos, Maestro, Hermes, Scribe).
+const SECTION_COLORS = {
+    calendar: AGENT_AVATARS.calendar.accent,
+    projects: AGENT_AVATARS.planner.accent,
+    email: AGENT_AVATARS.email.accent,
+    tasks: AGENT_AVATARS.task.accent,
+};
+const iconColor = (section, activeSection) =>
+    SECTION_COLORS[section] || (activeSection === section ? '#818cf8' : '#94a3b8');
 
 export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiveSection, chatHistory, selectChat, currentChatId, onNewChat }) {
     const [searchQuery, setSearchQuery] = useState('');
@@ -28,19 +39,22 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
                     <Ionicons name="add-outline" size={22} color="#818cf8" />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('calendar')}>
-                    <Ionicons name="calendar-outline" size={20} color="#94a3b8" />
+                    <Ionicons name="calendar-outline" size={20} color={iconColor('calendar', activeSection)} />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('projects')}>
+                    <Ionicons name="rocket-outline" size={20} color={iconColor('projects', activeSection)} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('email')}>
-                    <Ionicons name="mail-unread-outline" size={20} color="#94a3b8" />
+                    <Ionicons name="mail-unread-outline" size={20} color={iconColor('email', activeSection)} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('tasks')}>
-                    <Ionicons name="checkbox-outline" size={20} color="#94a3b8" />
+                    <Ionicons name="checkbox-outline" size={20} color={iconColor('tasks', activeSection)} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('memory')}>
-                    <Ionicons name="brain-outline" size={20} color="#94a3b8" />
+                    <Ionicons name="bulb-outline" size={20} color={iconColor('memory', activeSection)} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={() => setActiveSection('metrics')}>
-                    <Ionicons name="bar-chart-outline" size={20} color="#94a3b8" />
+                    <Ionicons name="bar-chart-outline" size={20} color={iconColor('metrics', activeSection)} />
                 </TouchableOpacity>
             </View>
         );
@@ -62,7 +76,7 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
                         <Text style={styles.brandTitle}>Productivity Assistant</Text>
                     </View>
                     <TouchableOpacity onPress={toggleSidebar} style={styles.iconButton}>
-                        <Ionicons name="panel-left-close-outline" size={20} color="#94a3b8" />
+                        <Ionicons name="chevron-back-outline" size={20} color="#94a3b8" />
                     </TouchableOpacity>
                 </View>
 
@@ -89,35 +103,42 @@ export default function Sidebar({ isOpen, toggleSidebar, activeSection, setActiv
                         style={[styles.navItem, activeSection === 'calendar' && styles.navItemActive]}
                         onPress={() => { setActiveSection('calendar'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="calendar-outline" size={18} color={activeSection === 'calendar' ? '#818cf8' : '#94a3b8'} />
+                        <Ionicons name="calendar-outline" size={18} color={iconColor('calendar', activeSection)} />
                         <Text style={[styles.navItemText, activeSection === 'calendar' && styles.navItemTextActive]}>Calendar & Sincronizare</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        style={[styles.navItem, activeSection === 'projects' && styles.navItemActive]}
+                        onPress={() => { setActiveSection('projects'); if(isMobile) toggleSidebar(); }}
+                    >
+                        <Ionicons name="rocket-outline" size={18} color={iconColor('projects', activeSection)} />
+                        <Text style={[styles.navItemText, activeSection === 'projects' && styles.navItemTextActive]}>Get My Project Done</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.navItem, activeSection === 'email' && styles.navItemActive]}
                         onPress={() => { setActiveSection('email'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="mail-unread-outline" size={18} color={activeSection === 'email' ? '#818cf8' : '#94a3b8'} />
+                        <Ionicons name="mail-unread-outline" size={18} color={iconColor('email', activeSection)} />
                         <Text style={[styles.navItemText, activeSection === 'email' && styles.navItemTextActive]}>Asistent Email (Reply-uri)</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.navItem, activeSection === 'tasks' && styles.navItemActive]}
                         onPress={() => { setActiveSection('tasks'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="checkbox-outline" size={18} color={activeSection === 'tasks' ? '#818cf8' : '#94a3b8'} />
+                        <Ionicons name="checkbox-outline" size={18} color={iconColor('tasks', activeSection)} />
                         <Text style={[styles.navItemText, activeSection === 'tasks' && styles.navItemTextActive]}>Task-uri & Note</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.navItem, activeSection === 'memory' && styles.navItemActive]}
                         onPress={() => { setActiveSection('memory'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="brain-outline" size={18} color={activeSection === 'memory' ? '#818cf8' : '#94a3b8'} />
+                        <Ionicons name="bulb-outline" size={18} color={iconColor('memory', activeSection)} />
                         <Text style={[styles.navItemText, activeSection === 'memory' && styles.navItemTextActive]}>Memorie & Preferințe</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={[styles.navItem, activeSection === 'metrics' && styles.navItemActive]}
                         onPress={() => { setActiveSection('metrics'); if(isMobile) toggleSidebar(); }}
                     >
-                        <Ionicons name="bar-chart-outline" size={18} color={activeSection === 'metrics' ? '#818cf8' : '#94a3b8'} />
+                        <Ionicons name="bar-chart-outline" size={18} color={iconColor('metrics', activeSection)} />
                         <Text style={[styles.navItemText, activeSection === 'metrics' && styles.navItemTextActive]}>Metrici de Evaluare</Text>
                     </TouchableOpacity>
                 </View>

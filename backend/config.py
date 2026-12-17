@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: Optional[str] = None
     CLAUDE_MODEL: str = "claude-opus-5-5"
     CALENDAR_AGENT_EFFORT: str = "medium"  # low | medium | high | xhigh | max
+    # Get My Project Done (Maestro): planificarea unui proiect întreg cere mai mult raționament.
+    PROJECT_AGENT_EFFORT: str = "high"
 
     # Asistentul de email (Hermes). Modelul implicit e CLAUDE_MODEL; triajul e o sarcină simplă -> efort mic.
     EMAIL_AGENT_MODEL: Optional[str] = None

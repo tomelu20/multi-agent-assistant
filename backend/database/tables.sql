@@ -9,6 +9,7 @@ USE ProductivityAssistantDB;
 GO
 
 --Drop existing tables in correct order
+IF OBJECT_ID('dbo.project_plans', 'U') IS NOT NULL DROP TABLE dbo.project_plans;
 IF OBJECT_ID('dbo.email_outgoing_attachments', 'U') IS NOT NULL DROP TABLE dbo.email_outgoing_attachments;
 IF OBJECT_ID('dbo.email_outgoing', 'U') IS NOT NULL DROP TABLE dbo.email_outgoing;
 IF OBJECT_ID('dbo.email_suggested_actions', 'U') IS NOT NULL DROP TABLE dbo.email_suggested_actions;
@@ -286,4 +287,27 @@ BEGIN
         CONSTRAINT FK_EmailOutgoingAttachments_Outgoing FOREIGN KEY (outgoing_id) REFERENCES dbo.email_outgoing(id) ON DELETE CASCADE
     );
 END;
+GO
+
+-- ---------- Get My Project Done (vezi și migrate_project_plans.sql) ----------
+IF OBJECT_ID('dbo.project_plans', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.project_plans (
+        id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
+        user_id UNIQUEIDENTIFIER NOT NULL,
+        workflow_id UNIQUEIDENTIFIER NOT NULL,
+        title NVARCHAR(200) NOT NULL,
+        description NVARCHAR(MAX) NOT NULL,
+        deadline NVARCHAR(10) NOT NULL,             -- DD-MM-YYYY
+        preferences NVARCHAR(MAX) NULL,             -- JSON
+        plan_json NVARCHAR(MAX) NULL,               -- JSON: planul curent (draft)
+        messages NVARCHAR(MAX) NULL,                -- JSON: conversația cu agentul
+        status NVARCHAR(20) NOT NULL DEFAULT 'draft', -- draft | approved
+        approved_at DATETIME2 NULL,
+        created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        updated_at DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_ProjectPlans_Users FOREIGN KEY (user_id) REFERENCES dbo.users(id) ON DELETE CASCADE,
+        CONSTRAINT FK_ProjectPlans_Workflows FOREIGN KEY (workflow_id) REFERENCES dbo.workflows(id) ON DELETE NO ACTION
+    );
+END
 GO

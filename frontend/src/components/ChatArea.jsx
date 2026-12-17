@@ -1,9 +1,10 @@
-import React, { useState, useRef } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { api } from '../services/api';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ScrollView, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AgentAvatar, { resolveAgentId } from './AgentAvatar';
 
-export default function ChatArea({ messages, onSendMessage, pendingApproval, pendingActions = [], isAgentRunning = false, onApprove, onReject }) {
+export default function ChatArea({ messages, onSendMessage, pendingApproval, pendingActions = [], isAgentRunning = false, onApprove, onReject, onNavigate }) {
     const [inputText, setInputText] = useState('');
     const [selectedAgent, setSelectedAgent] = useState('Chronos (Calendar)');
     const [showAgentMenu, setShowAgentMenu] = useState(false);
@@ -14,15 +15,34 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
     const [isRecording, setIsRecording] = useState(false);
     const fileInputRef = useRef(null);
 
+    // Modelul fiecărui agent vine de la backend (CLAUDE_MODEL / EMAIL_AGENT_MODEL din .env).
+    const [agentModels, setAgentModels] = useState({});
+    useEffect(() => {
+        let current = true;
+        api.getAgentsInfo()
+            .then((info) => { if (current) setAgentModels(info || {}); })
+            .catch(() => {});
+        return () => { current = false; };
+    }, []);
+    const modelLabel = (id) => agentModels[id]?.model_label;
+
+    // Agenții care răspund aici, în chat (Scribe urmează).
     const agentsList = [
-        // Doar Chronos este implementat momentan; Maestro și Scribe urmează.
-        { id: 'calendar', name: 'Chronos', role: 'Calendar', model: 'Claude Opus 5.5', available: true },
-        { id: 'planner', name: 'Maestro', role: 'Planner', model: 'în curând', available: false },
+        { id: 'calendar', name: 'Chronos', role: 'Calendar', model: modelLabel('calendar') || 'Claude', available: true },
         { id: 'task', name: 'Scribe', role: 'Tasks & Notes', model: 'în curând', available: false },
     ];
     const selectedAgentId = resolveAgentId(selectedAgent);
     const activeAgent = agentsList.find((ag) => ag.id === selectedAgentId) || agentsList[0];
     const selectAgent = (ag) => setSelectedAgent(`${ag.name} (${ag.role})`);
+
+    // Echipa de agenți din antet: hover = ce face agentul, click = pagina lui.
+    const crew = [
+        { id: 'calendar', section: null, title: 'Chronos · Calendar', text: 'Agentul cu care vorbești aici: citește calendarul, găsește intervale libere și propune evenimente.', cta: 'Scrie-i în chat-ul de mai jos' },
+        { id: 'planner', section: 'projects', title: 'Maestro · Project Planner', text: 'Împarte un proiect în sesiuni de lucru până la deadline; aprobi planul înainte să intre în calendar.', cta: 'Deschide Get My Project Done' },
+        { id: 'email', section: 'email', title: 'Hermes · Email', text: 'Triază emailurile, le rezumă și îți sugerează răspunsuri și acțiuni.', cta: 'Deschide Asistentul Email' },
+        { id: 'task', section: 'tasks', title: 'Scribe · Tasks & Notes', text: 'Va extrage task-uri din notițe (în curând).', cta: 'Deschide Task-uri & Note', soon: true },
+    ];
+    const [hoveredCrew, setHoveredCrew] = useState(null);
 
     const driveSampleFiles = [
         { name: 'Plan_Licenta.docx', ext: 'DOCX' },
@@ -176,10 +196,32 @@ export default function ChatArea({ messages, onSendMessage, pendingApproval, pen
                     </View>
                 </View>
                 <View style={styles.agentHeaderCrew}>
-                    {agentsList.map((ag) => (
-                        <TouchableOpacity key={ag.id} onPress={() => selectAgent(ag)} title={`${ag.name} (${ag.role})`}>
-                            <AgentAvatar agent={ag.id} size={32} active={ag.id === activeAgent.id} dimmed={!ag.available} />
-                        </TouchableOpacity>
+                    {crew.map((ag) => (
+                        <Pressable
+                            key={ag.id}
+                            onPress={() => {
+                                if (ag.section) {
+                                    if (onNavigate) onNavigate(ag.section);
+                                } else {
+                                    const chatAgent = agentsList.find((a) => a.id === ag.id);
+                                    if (chatAgent) selectAgent(chatAgent);
+                                }
+                            }}
+                            onHoverIn={() => setHoveredCrew(ag.id)}
+                            onHoverOut={() => setHoveredCrew((cur) => (cur === ag.id ? null : cur))}
+                            accessibilityLabel={`${ag.title}. ${ag.cta}`}
+                            style={styles.crewItem}
+                        >
+                            <AgentAvatar agent={ag.id} size={32} active={hoveredCrew === ag.id} dimmed={ag.soon} />
+                            {hoveredCrew === ag.id && (
+                                <View style={styles.crewTooltip} pointerEvents="none">
+                                    <Text style={styles.crewTooltipTitle}>{ag.title}</Text>
+                                    {modelLabel(ag.id) ? <Text style={styles.crewTooltipModel}>{modelLabel(ag.id)}</Text> : null}
+                                    <Text style={styles.crewTooltipText}>{ag.text}</Text>
+                                    <Text style={styles.crewTooltipCta}>{ag.section ? `${ag.cta} →` : ag.cta}</Text>
+                                </View>
+                            )}
+                        </Pressable>
                     ))}
                 </View>
             </View>
@@ -426,6 +468,12 @@ const styles = StyleSheet.create({
     agentHeaderName: { fontSize: 15, fontWeight: '700', color: '#f8fafc' },
     agentHeaderSub: { fontSize: 12, color: '#94a3b8' },
     agentHeaderCrew: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    crewItem: { position: 'relative', cursor: 'pointer' },
+    crewTooltip: { position: 'absolute', top: 40, right: 0, width: 250, backgroundColor: '#111a33', borderWidth: 1, borderColor: '#334155', borderRadius: 10, padding: 10, gap: 4, zIndex: 200, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+    crewTooltipTitle: { fontSize: 13, fontWeight: '700', color: '#f8fafc' },
+    crewTooltipModel: { fontSize: 11, color: '#94a3b8', fontWeight: '600' },
+    crewTooltipText: { fontSize: 12, color: '#cbd5e1', lineHeight: 17 },
+    crewTooltipCta: { fontSize: 11, fontWeight: '700', color: '#818cf8', marginTop: 2 },
     statusDot: { width: 7, height: 7, borderRadius: 4 },
     messageBubble: { padding: 12, borderRadius: 16, gap: 8 },
     userBubble: { backgroundColor: '#4f46e5', borderBottomRightRadius: 4 },

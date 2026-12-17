@@ -25,7 +25,7 @@ const getTimeInMinutes = (value) => {
     return hours * 60 + minutes;
 };
 
-export default function Calendar({ accessToken }) {
+export default function Calendar({ accessToken, onOpenProjects }) {
     const [currentDate, setCurrentDate] = useState(() => new Date());
     const [selectedDate, setSelectedDate] = useState(() => formatDateToRO(new Date()));
     const [viewMode, setViewMode] = useState('month'); // 'month' | 'week' | 'day' | 'year'
@@ -413,6 +413,13 @@ export default function Calendar({ accessToken }) {
                             </View>
                         )}
                     </View>
+
+                    {onOpenProjects && (
+                        <TouchableOpacity style={styles.projectBtn} onPress={onOpenProjects}>
+                            <Ionicons name="rocket-outline" size={15} color="#fbbf24" />
+                            <Text style={styles.projectBtnText}>Get My Project Done</Text>
+                        </TouchableOpacity>
+                    )}
 
                     <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddModal(true)}>
                         <Ionicons name="add" size={16} color="#fff" />
@@ -814,6 +821,8 @@ const styles = StyleSheet.create({
     googleMessageText: { fontSize: 12, color: '#a5b4fc', marginTop: 6 },
     addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#4f46e5', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
     addBtnText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+    projectBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(245, 158, 11, 0.1)', borderWidth: 1, borderColor: 'rgba(245, 158, 11, 0.35)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+    projectBtnText: { color: '#fbbf24', fontSize: 13, fontWeight: '600' },
 
     mainContent: { flex: 1, flexDirection: 'row', gap: 16, zIndex: 1 },
 

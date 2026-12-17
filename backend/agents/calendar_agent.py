@@ -131,6 +131,9 @@ class AgentResult:
 
 class CalendarAgent:
     name = CALENDAR_AGENT
+    # Subclasele (ex. ProjectPlannerAgent) pot înlocui prompt-ul, uneltele și efortul.
+    system_prompt: str = SYSTEM_PROMPT
+    tool_definitions: List[Dict[str, Any]] = TOOL_DEFINITIONS
 
     def __init__(self, db: Session, user_id: UUID, workflow_id: UUID, step_id: Optional[UUID] = None):
         self.db = db
@@ -138,6 +141,7 @@ class CalendarAgent:
         self.workflow_id = workflow_id
         self.step_id = step_id
         self.model = settings.CLAUDE_MODEL
+        self.effort = settings.CALENDAR_AGENT_EFFORT
         self._tool_handlers: Dict[str, Callable[..., Dict[str, Any]]] = {
             "list_events": lambda **kw: tools.list_events(db, user_id, **kw),
             "find_free_slots": lambda **kw: tools.find_free_slots(db, user_id, **kw),
@@ -223,10 +227,10 @@ class CalendarAgent:
         return get_client().beta.messages.create(
             model=self.model,
             max_tokens=16000,
-            system=SYSTEM_PROMPT,
-            tools=TOOL_DEFINITIONS,
+            system=self.system_prompt,
+            tools=self.tool_definitions,
             messages=messages,
-            output_config={"effort": settings.CALENDAR_AGENT_EFFORT},
+            output_config={"effort": self.effort},
             cache_control={"type": "ephemeral"},
             **extra,
         )

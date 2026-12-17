@@ -13,7 +13,7 @@ from schemas.schemas import WorkflowCreate, WorkflowResponse, UserApprovalRespon
 from agents.calendar_agent import CalendarAgent
 from agents import calendar_tools
 from agents.chat_title import generate_title
-from agents.names import CALENDAR_AGENT, APPROVAL_GATE, EMAIL_WORKFLOW_PREFIX
+from agents.names import CALENDAR_AGENT, APPROVAL_GATE, EMAIL_WORKFLOW_PREFIX, PROJECT_WORKFLOW_PREFIX
 from services import google_calendar
 
 router = APIRouter(prefix="/api", tags=["Chat & Workflows"])
@@ -153,8 +153,8 @@ def get_chats(user_id: Optional[UUID] = None, db: Session = Depends(get_db)):
 
     result = []
     for chat in chats:
-        if (chat.raw_request or "").startswith(EMAIL_WORKFLOW_PREFIX):
-            continue  # workflow-urile asistentului de email nu sunt conversații
+        if (chat.raw_request or "").startswith((EMAIL_WORKFLOW_PREFIX, PROJECT_WORKFLOW_PREFIX)):
+            continue  # workflow-urile asistentului de email / ale proiectelor nu sunt conversații
         if not _has_user_activity(chat, store):
             continue
         title = _get_workflow_title(chat, store)
